@@ -12,7 +12,7 @@ export default function MobileShell({
   return (
     <div className="min-h-dvh w-full flex justify-center bg-[#e6ecf4]">
       <main
-        className={`relative w-full max-w-[440px] min-h-dvh overflow-x-hidden shadow-[0_0_40px_rgba(28,46,74,0.08)] ${className}`}
+        className={`relative w-full max-w-[440px] min-h-dvh overflow-x-clip shadow-[0_0_40px_rgba(28,46,74,0.08)] ${className}`}
       >
         {children}
       </main>

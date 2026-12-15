@@ -1,5 +1,8 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import MobileShell from "@/components/MobileShell";
 import BgCircles from "@/components/BgCircles";
 
@@ -49,9 +52,10 @@ export default function GuidePage() {
       <BgCircles />
 
       <div className="relative z-10 flex flex-1 flex-col">
-        <div
-          className="anim-enter"
-          style={{ "--delay": "0ms" } as React.CSSProperties}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", stiffness: 380, damping: 28 }}
         >
           <span className="inline-block rounded-full bg-[#1c2e4a]/10 px-[12px] py-[4px] text-[11px] font-semibold tracking-[0.04em] text-[#1c2e4a]">
             PEMILIHAN OSIS 2027/2028
@@ -61,14 +65,23 @@ export default function GuidePage() {
             <br />
             Pemilihan
           </h1>
-        </div>
+        </motion.div>
 
+        {/* Stagger 40ms + Spring */}
         <div className="mt-[28px] flex flex-col gap-[16px]">
           {STEPS.map((step, idx) => (
-            <section
+            <motion.section
               key={step.num}
-              style={{ "--delay": `${100 + idx * 90}ms` } as React.CSSProperties}
-              className="anim-enter bg-white rounded-[18px] shadow-[0px_6px_18px_0px_rgba(28,46,74,0.07)] hover:shadow-[0px_10px_26px_0px_rgba(28,46,74,0.11)] hover:-translate-y-[2px] transition-all duration-200 p-[16px] flex items-start gap-[14px]"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -2 }}
+              transition={{
+                type: "spring",
+                stiffness: 380,
+                damping: 26,
+                delay: 0.06 + idx * 0.04,
+              }}
+              className="bg-white rounded-[18px] shadow-[0px_6px_18px_0px_rgba(28,46,74,0.07)] hover:shadow-[0px_10px_26px_0px_rgba(28,46,74,0.11)] transition-shadow p-[16px] flex items-start gap-[14px]"
             >
               <div className="size-[44px] shrink-0 rounded-[14px] bg-[#1c2e4a] flex items-center justify-center text-[20px] font-bold text-white shadow-[0px_4px_10px_rgba(28,46,74,0.2)]">
                 {step.num}
@@ -81,13 +94,20 @@ export default function GuidePage() {
                   {step.body}
                 </p>
               </div>
-            </section>
+            </motion.section>
           ))}
         </div>
 
-        <div
-          className="anim-enter mt-auto pt-[28px]"
-          style={{ "--delay": "380ms" } as React.CSSProperties}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{
+            type: "spring",
+            stiffness: 380,
+            damping: 28,
+            delay: 0.22,
+          }}
+          className="mt-auto pt-[28px]"
         >
           <div className="rounded-[14px] bg-white/80 border border-[#1c2e4a]/10 px-[16px] py-[12px] text-[12px] font-normal leading-[1.55] text-[#41516a]">
             <p className="font-semibold text-[#17253a] mb-[4px]">Catatan:</p>
@@ -98,13 +118,18 @@ export default function GuidePage() {
             </ul>
           </div>
 
-          <Link
-            href="/home"
-            className="btn-shimmer mt-[16px] flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_8px_20px_0px_rgba(28,46,74,0.25)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] hover:-translate-y-[1px] active:scale-[0.98] transition-all duration-200"
+          <motion.div
+            whileTap={{ scale: 0.98 }}
+            transition={{ type: "spring", stiffness: 500, damping: 25 }}
           >
-            Saya Mengerti, Mulai Pemilihan
-          </Link>
-        </div>
+            <Link
+              href="/home"
+              className="btn-shimmer mt-[16px] flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_8px_20px_0px_rgba(28,46,74,0.25)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] transition-colors"
+            >
+              Saya Mengerti, Mulai Pemilihan
+            </Link>
+          </motion.div>
+        </motion.div>
       </div>
     </MobileShell>
   );

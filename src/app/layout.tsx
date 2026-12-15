@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import MotionProvider from "@/components/MotionProvider";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -32,7 +33,7 @@ export default function RootLayout({
         />
       </head>
       <body className="min-h-full bg-[#e6ecf4] font-sans text-[#1c2e4a]">
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );
