@@ -74,7 +74,7 @@ export default function HomePage() {
               <img
                 src="/assets/school-bg.png"
                 alt="SMK Budi Bakti Ciwidey"
-                className="anim-hero-settle absolute h-[261.89%] left-[-0.07%] top-[-90.22%] w-[162.6%] max-w-none pointer-events-none"
+                className="anim-hero-settle size-full object-cover object-center pointer-events-none"
               />
             </motion.div>
             <div

@@ -56,8 +56,8 @@ export default function DetailView({
 
   const innerContent = (
     <div className="relative flex min-h-dvh w-full flex-col bg-[#f6f8fb]">
-      {/* Hero portrait with exact Figma crop + gentle scroll parallax */}
-      <div className="relative h-[365px] w-full overflow-hidden bg-[#eef3f9]">
+      {/* Hero portrait with aspect-locked ratio (zero distortion on any screen width) */}
+      <div className="relative aspect-[440/365] w-full overflow-hidden bg-[#eef3f9]">
         <motion.div
           style={{ y: portraitY, opacity: portraitOpacity }}
           className="absolute inset-0"
@@ -168,7 +168,7 @@ export default function DetailView({
             damping: 26,
             delay: 0.14,
           }}
-          className="absolute right-[24px] top-[253px] z-10 flex h-[64px] w-[78px] items-center justify-center rounded-[18px] bg-[#1c2e4a] drop-shadow-[0px_8px_16px_rgba(28,46,74,0.24)]"
+          className="absolute right-[24px] bottom-[48px] z-10 flex h-[64px] w-[78px] items-center justify-center rounded-[18px] bg-[#1c2e4a] drop-shadow-[0px_8px_16px_rgba(28,46,74,0.24)]"
         >
           <RollingNumber
             value={candidate.number}
