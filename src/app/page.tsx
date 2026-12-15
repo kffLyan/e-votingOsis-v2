@@ -13,20 +13,29 @@ type SubmitState = "idle" | "loading" | "success";
 export default function LoginPage() {
   const router = useRouter();
   const [token, setToken] = useState<string>("");
-  const [isFocused, setIsFocused] = useState<boolean>(true);
+  const [isFocused, setIsFocused] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [shakeKey, setShakeKey] = useState(0);
-  const [waveKey, setWaveKey] = useState(0);
   const [submitState, setSubmitState] = useState<SubmitState>("idle");
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const prevCompleteRef = useRef(false);
+  const autoSubmitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const submittingRef = useRef(false);
 
   const filledCount = token.length;
   const isComplete = filledCount === TOKEN_LENGTH;
   const activeIdx = Math.min(filledCount, TOKEN_LENGTH - 1);
 
   const submitToken = (code: string) => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    if (autoSubmitTimerRef.current) {
+      clearTimeout(autoSubmitTimerRef.current);
+      autoSubmitTimerRef.current = null;
+    }
+
+    inputRef.current?.blur();
     setSubmitState("loading");
+
     setTimeout(() => {
       if (code === "USED01") {
         router.push("/status/already-voted");
@@ -43,32 +52,36 @@ export default function LoginPage() {
     }, 480);
   };
 
-  // Trigger celebratory wave + auto-submit once all 6 characters are filled
+  // Auto-submit cleanly after the 6-box completion wave finishes
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    if (isComplete && !prevCompleteRef.current && submitState === "idle") {
-      setWaveKey((k) => k + 1);
-      timer = setTimeout(() => {
+    if (isComplete && !submittingRef.current) {
+      autoSubmitTimerRef.current = setTimeout(() => {
         submitToken(token);
       }, 420);
     }
-    prevCompleteRef.current = isComplete;
     return () => {
-      if (timer) clearTimeout(timer);
+      if (autoSubmitTimerRef.current) {
+        clearTimeout(autoSubmitTimerRef.current);
+        autoSubmitTimerRef.current = null;
+      }
     };
-  }, [isComplete, token, submitState]);
+  }, [isComplete, token]);
 
-  const focusInput = () => {
-    if (submitState !== "idle") return;
+  const pinCaretToEnd = () => {
     const el = inputRef.current;
     if (!el) return;
-    el.focus();
     const end = el.value.length;
-    el.setSelectionRange(end, end);
+    requestAnimationFrame(() => {
+      try {
+        el.setSelectionRange(end, end);
+      } catch {
+        // Ignore browsers that disallow selectionRange on certain input states
+      }
+    });
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (submitState !== "idle") return;
+    if (submittingRef.current) return;
     const cleaned = e.target.value
       .replace(/[^a-zA-Z0-9]/g, "")
       .toUpperCase()
@@ -79,12 +92,13 @@ export default function LoginPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitState !== "idle") return;
+    if (submittingRef.current) return;
 
     if (!isComplete) {
       setError("Lengkapi 6 karakter kode token terlebih dahulu.");
       setShakeKey((k) => k + 1);
-      focusInput();
+      inputRef.current?.focus();
+      pinCaretToEnd();
       return;
     }
 
@@ -99,33 +113,22 @@ export default function LoginPage() {
 
     return (
       <motion.div
-        key={`${idx}-${waveKey}`}
-        initial={{ opacity: 0, y: 10 }}
+        key={idx}
         animate={
-          waveKey > 0 && isComplete
-            ? {
-                opacity: 1,
-                y: [0, -7, 0],
-                scale: [1, 1.05, 1],
-              }
-            : { opacity: 1, y: 0, scale: 1 }
+          isComplete
+            ? { y: [0, -6, 0], scale: [1, 1.04, 1] }
+            : { y: 0, scale: 1 }
         }
         transition={
-          waveKey > 0 && isComplete
+          isComplete
             ? {
-                duration: 0.36,
-                delay: idx * 0.04,
+                duration: 0.34,
+                delay: idx * 0.035,
                 ease: [0.34, 1.56, 0.64, 1],
               }
-            : {
-                type: "spring",
-                stiffness: 420,
-                damping: 28,
-                delay: 0.06 + idx * 0.04,
-              }
+            : { type: "spring", stiffness: 420, damping: 28 }
         }
-        onClick={focusInput}
-        className={`relative flex-1 min-w-0 h-[72px] rounded-[14px] border flex items-center justify-center cursor-text transition-colors duration-200 ${
+        className={`relative flex-1 min-w-0 h-[62px] sm:h-[70px] rounded-[12px] border flex items-center justify-center transition-colors duration-200 ${
           error && !filled
             ? "border-red-400 bg-red-50/40"
             : isComplete
@@ -135,50 +138,45 @@ export default function LoginPage() {
                 : "border-[#dce5f0] bg-[#f4f7fb]"
         }`}
       >
-        {/* Gliding active focus ring locked to sequential activeIdx */}
+        {/* Gliding active focus ring */}
         {isActiveBox && (
           <motion.span
             layoutId="otp-active-ring"
             transition={{ type: "spring", stiffness: 520, damping: 32 }}
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-[1.5px] rounded-[14px] border-[2px] border-[#1c2e4a] shadow-[0_0_0_4px_rgba(28,46,74,0.1)]"
+            className="pointer-events-none absolute -inset-[1.5px] rounded-[12px] border-[2px] border-[#1c2e4a] shadow-[0_0_0_3px_rgba(28,46,74,0.1)]"
           />
         )}
 
         {/* Animated character layer */}
         <AnimatePresence mode="popLayout" initial={false}>
-          {filled ? (
+          {filled && (
             <motion.span
               key={`${idx}-${val}`}
-              initial={{ opacity: 0, y: 12, scale: 0.55 }}
+              initial={{ opacity: 0, y: 10, scale: 0.6 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -10, scale: 0.55 }}
+              exit={{ opacity: 0, y: -8, scale: 0.6 }}
               transition={{ type: "spring", stiffness: 540, damping: 24 }}
-              className="pointer-events-none select-none text-[32px] font-bold leading-none text-[#1c2e4a]"
+              className="pointer-events-none select-none text-[26px] sm:text-[32px] font-bold leading-none text-[#1c2e4a]"
             >
               {val}
             </motion.span>
-          ) : isActiveBox ? (
-            <motion.span
-              key="caret"
-              initial={{ opacity: 0, scaleY: 0.4 }}
-              animate={{ opacity: [0.25, 1, 0.25], scaleY: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{
-                opacity: { duration: 1, repeat: Infinity, ease: "easeInOut" },
-                scaleY: { duration: 0.15 },
-              }}
-              aria-hidden="true"
-              className="pointer-events-none h-[28px] w-[2px] rounded-full bg-[#1c2e4a]"
-            />
-          ) : null}
+          )}
         </AnimatePresence>
+
+        {/* Instant-unmount caret (never overlaps typed character) */}
+        {!filled && isActiveBox && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none h-[24px] sm:h-[28px] w-[2px] rounded-full bg-[#1c2e4a] animate-pulse"
+          />
+        )}
       </motion.div>
     );
   };
 
   return (
-    <MobileShell className="bg-[#f3f6fa] flex items-center justify-center px-[24px] py-[40px]">
+    <MobileShell className="bg-[#f3f6fa] flex items-center justify-center px-[20px] sm:px-[24px] py-[40px]">
       <BgCircles />
 
       <motion.form
@@ -187,7 +185,7 @@ export default function LoginPage() {
         initial={{ opacity: 0, y: 20, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 360, damping: 28 }}
-        className="relative z-10 w-full bg-white rounded-[20px] shadow-[0px_12px_34px_0px_rgba(28,46,74,0.1)] px-[20px] pt-[28px] pb-[30px] flex flex-col items-center"
+        className="relative z-10 w-full bg-white rounded-[20px] shadow-[0px_12px_34px_0px_rgba(28,46,74,0.1)] px-[16px] sm:px-[20px] pt-[28px] pb-[30px] flex flex-col items-center"
       >
         {/* Key icon badge */}
         <motion.div
@@ -199,13 +197,13 @@ export default function LoginPage() {
             damping: 22,
             delay: 0.06,
           }}
-          className={`size-[58px] rounded-[14px] flex items-center justify-center transition-colors duration-300 ${
+          className={`size-[56px] rounded-[14px] flex items-center justify-center transition-colors duration-300 ${
             isComplete ? "bg-emerald-500/12" : "bg-[#1c2e4a]/10"
           }`}
         >
           <svg
-            width="32"
-            height="32"
+            width="30"
+            height="30"
             viewBox="0 0 24 24"
             fill="none"
             stroke={isComplete ? "#059669" : "#1c2e4a"}
@@ -219,7 +217,7 @@ export default function LoginPage() {
           </svg>
         </motion.div>
 
-        <h1 className="mt-[14px] text-[24px] font-bold leading-tight tracking-[-0.02em] text-[#17253a] text-center">
+        <h1 className="mt-[14px] text-[23px] sm:text-[24px] font-bold leading-tight tracking-[-0.02em] text-[#17253a] text-center">
           Masukkan Token
         </h1>
 
@@ -227,42 +225,49 @@ export default function LoginPage() {
           Masukkan 6 digit kode token yang telah diberikan oleh panitia.
         </p>
 
-        {/* Sequential 6-character OTP input: cannot skip ahead */}
+        {/* Sequential 6-character OTP input — native full-area overlay for reliable mobile keyboard & paste */}
         <div
           key={shakeKey}
-          onClick={focusInput}
           className={`relative mt-[26px] w-full flex items-center justify-center gap-[5px] ${
             shakeKey > 0 ? "anim-shake" : ""
           }`}
           aria-label="Kode Token"
         >
-          {/* Single hidden sequential input guarantees strictly left-to-right entry */}
-          <input
-            ref={inputRef}
-            type="text"
-            inputMode="text"
-            autoComplete="one-time-code"
-            autoFocus
-            maxLength={TOKEN_LENGTH}
-            value={token}
-            disabled={submitState !== "idle"}
-            aria-label="Masukkan 6 karakter kode token"
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            onChange={handleChange}
-            className="sr-only"
-          />
-
           {[0, 1, 2].map(renderBox)}
 
           <span
             aria-hidden="true"
-            className="text-[20px] font-semibold text-[#94a3b8] px-[2px] select-none shrink-0"
+            className="text-[18px] sm:text-[20px] font-semibold text-[#94a3b8] px-[2px] select-none shrink-0"
           >
             -
           </span>
 
           {[3, 4, 5].map(renderBox)}
+
+          {/* Full-area transparent native input: opens mobile keyboard & paste reliably, always pinned to end */}
+          <input
+            ref={inputRef}
+            type="text"
+            inputMode="text"
+            autoComplete="one-time-code"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="go"
+            maxLength={TOKEN_LENGTH}
+            value={token}
+            disabled={submitState !== "idle"}
+            aria-label="Masukkan 6 karakter kode token"
+            onFocus={() => {
+              setIsFocused(true);
+              pinCaretToEnd();
+            }}
+            onBlur={() => setIsFocused(false)}
+            onClick={pinCaretToEnd}
+            onSelect={pinCaretToEnd}
+            onChange={handleChange}
+            className="absolute inset-0 z-20 size-full opacity-0 cursor-text text-[16px] caret-transparent text-transparent selection:bg-transparent"
+          />
         </div>
 
         {/* Rolling digit progress / validation message */}

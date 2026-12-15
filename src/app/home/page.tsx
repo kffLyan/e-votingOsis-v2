@@ -83,18 +83,18 @@ export default function HomePage() {
             />
           </div>
 
-          {/* Decorative bottom waves */}
+          {/* Decorative bottom waves — responsive full width */}
           <img
             src="/assets/hero-wave-1.svg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute left-[-2px] top-[191px] h-[178px] w-[446px] max-w-none"
+            className="pointer-events-none absolute left-[-1%] top-[191px] h-[178px] w-[102%] max-w-none"
           />
           <img
             src="/assets/hero-wave-2.svg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute left-[-2px] top-[250px] h-[140px] w-[446.24px] max-w-none"
+            className="pointer-events-none absolute left-[-1%] top-[250px] h-[140px] w-[102%] max-w-none"
           />
 
           {/* Top bar: School identity + Guide shortcut */}

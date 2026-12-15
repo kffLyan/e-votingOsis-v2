@@ -32,7 +32,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-full bg-[#e6ecf4] font-sans text-[#1c2e4a]">
+      <body className="min-h-full bg-[#f3f6fa] sm:bg-[#e6ecf4] font-sans text-[#1c2e4a]">
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

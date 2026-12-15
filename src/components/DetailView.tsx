@@ -329,7 +329,7 @@ export default function DetailView({
             x: "100%",
             transition: { duration: 0.26, ease: [0.32, 0.72, 0, 1] },
           }}
-          className="relative z-10 w-full max-w-[440px] h-dvh overflow-y-auto bg-[#f6f8fb] shadow-[-12px_0_32px_rgba(28,46,74,0.18)] will-change-transform"
+          className="relative z-10 w-full sm:max-w-[480px] h-dvh overflow-y-auto bg-[#f6f8fb] sm:shadow-[-12px_0_32px_rgba(28,46,74,0.18)] will-change-transform"
         >
           {innerContent}
         </motion.div>
