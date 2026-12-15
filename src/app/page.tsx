@@ -1,69 +1,160 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React, { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import MobileShell from "@/components/MobileShell";
+import BgCircles from "@/components/BgCircles";
+
+const TOKEN_LENGTH = 6;
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [chars, setChars] = useState<string[]>(Array(TOKEN_LENGTH).fill(""));
+  const inputsRef = useRef<Array<HTMLInputElement | null>>([]);
+
+  const handleChange = (index: number, raw: string) => {
+    const cleaned = raw.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+    if (!cleaned) {
+      const next = [...chars];
+      next[index] = "";
+      setChars(next);
+      return;
+    }
+
+    const next = [...chars];
+    for (let i = 0; i < cleaned.length && index + i < TOKEN_LENGTH; i++) {
+      next[index + i] = cleaned[i];
+    }
+    setChars(next);
+
+    const nextFocus = Math.min(index + cleaned.length, TOKEN_LENGTH - 1);
+    inputsRef.current[nextFocus]?.focus();
+  };
+
+  const handleKeyDown = (
+    index: number,
+    e: React.KeyboardEvent<HTMLInputElement>
+  ) => {
+    if (e.key === "Backspace" && !chars[index] && index > 0) {
+      const next = [...chars];
+      next[index - 1] = "";
+      setChars(next);
+      inputsRef.current[index - 1]?.focus();
+    } else if (e.key === "ArrowLeft" && index > 0) {
+      inputsRef.current[index - 1]?.focus();
+    } else if (e.key === "ArrowRight" && index < TOKEN_LENGTH - 1) {
+      inputsRef.current[index + 1]?.focus();
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = chars.join("");
+    // Demo shortcuts so all Figma status screens are reachable without extra UI
+    if (token === "USED01") {
+      router.push("/status/already-voted");
+      return;
+    }
+    if (token === "FAIL01") {
+      router.push("/status/failed");
+      return;
+    }
+    router.push("/guide");
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <MobileShell className="bg-[#f3f6fa] flex items-center justify-center px-[24px] py-[40px]">
+      <BgCircles />
+
+      <form
+        onSubmit={handleSubmit}
+        className="relative z-10 w-full bg-white rounded-[16px] shadow-[0px_4px_10px_0px_#0000001a] px-[16px] pt-[24px] pb-[32px] flex flex-col items-center"
+      >
+        {/* Key icon badge */}
+        <div className="size-[58px] rounded-[8px] bg-[#1c2e4a1a] flex items-center justify-center">
+          <svg
+            width="36"
+            height="36"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#1c2e4a"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+            <path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4" />
+          </svg>
+        </div>
+
+        <h1 className="mt-[8px] text-[24px] font-bold leading-normal text-[#1c2e4a] text-center">
+          Masukkan Token
+        </h1>
+
+        <p className="mt-[8px] text-[12px] font-normal leading-normal text-[#1c2e4a] text-center max-w-[294px]">
+          Masukkan kode token yang telah diberikan oleh panitia.
+        </p>
+
+        {/* 6-character OTP token input: XXX - XXX */}
+        <div
+          className="mt-[28px] w-full flex items-center justify-center gap-[5px]"
+          aria-label="Kode Token"
+        >
+          {[0, 1, 2].map((idx) => (
+            <input
+              key={idx}
+              ref={(el) => {
+                inputsRef.current[idx] = el;
+              }}
+              type="text"
+              inputMode="text"
+              maxLength={6}
+              value={chars[idx]}
+              placeholder="X"
+              aria-label={`Karakter token ${idx + 1}`}
+              onChange={(e) => handleChange(idx, e.target.value)}
+              onKeyDown={(e) => handleKeyDown(idx, e)}
+              className="w-[54px] h-[80px] rounded-[8px] bg-[#dce5f040] text-center text-[42px] font-semibold text-[#1c2e4a] placeholder:text-[#1c2e4a1a] focus:outline-none focus:ring-2 focus:ring-[#1c2e4a] transition"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+          ))}
+
+          <span
+            aria-hidden="true"
+            className="text-[24px] font-normal text-[#1c2e4a] px-[2px] select-none"
           >
-            Documentation
-          </a>
+            -
+          </span>
+
+          {[3, 4, 5].map((idx) => (
+            <input
+              key={idx}
+              ref={(el) => {
+                inputsRef.current[idx] = el;
+              }}
+              type="text"
+              inputMode="text"
+              maxLength={6}
+              value={chars[idx]}
+              placeholder="X"
+              aria-label={`Karakter token ${idx + 1}`}
+              onChange={(e) => handleChange(idx, e.target.value)}
+              onKeyDown={(e) => handleKeyDown(idx, e)}
+              className="w-[54px] h-[80px] rounded-[8px] bg-[#dce5f040] text-center text-[42px] font-semibold text-[#1c2e4a] placeholder:text-[#1c2e4a1a] focus:outline-none focus:ring-2 focus:ring-[#1c2e4a] transition"
+            />
+          ))}
         </div>
-      </main>
-    </div>
+
+        <button
+          type="submit"
+          className="mt-[37px] w-full max-w-[294px] h-[48px] rounded-[16px] bg-[#1c2e4a] shadow-[0px_4px_10px_0px_#1c2e4a21] text-[15px] font-semibold leading-[22px] text-white cursor-pointer hover:bg-[#16253c] active:scale-[0.99] transition"
+        >
+          Masuk
+        </button>
+
+        <p className="mt-[8px] text-[10px] font-normal leading-normal text-[#1c2e4a] text-center">
+          Mengalami kendala? Hubungi panitia MPK.
+        </p>
+      </form>
+    </MobileShell>
   );
 }
