@@ -1,7 +1,7 @@
 # API Contract — OSIS Voting Backend
 
 Base URL development: `http://localhost:8080`
-Frontend dev: `http://localhost:3000`
+Frontend dev: `http://localhost:3000` (atau port lain yang dipilih Next.js, mis. `3001`)
 
 Semua request dan response menggunakan JSON (`Content-Type: application/json`), kecuali upload foto (multipart) dan unduhan foto. Semua timestamp dikirim dalam **UTC RFC3339**; frontend menampilkannya dalam WIB (`Asia/Jakarta`).
 
@@ -38,7 +38,7 @@ await fetch("http://localhost:8080/api/admin/paslon", {
 });
 ```
 
-Backend hanya mengizinkan origin di `CORS_ALLOWED_ORIGINS` (default `http://localhost:3000`). Untuk produksi, disarankan reverse proxy same-origin (frontend dan API di domain yang sama) — lihat `docs/SECURITY.md`.
+Backend hanya mengizinkan origin di `CORS_ALLOWED_ORIGINS` (default `http://localhost:3000`) untuk request cross-origin langsung. Frontend Next.js di repo ini menggunakan rewrite same-origin (`/api/*` dan `/uploads/*` → `BACKEND_URL`, default `http://127.0.0.1:8080`) sehingga cookie dan CSRF bekerja tanpa CORS tambahan. Untuk produksi, reverse proxy same-origin tetap disarankan (frontend dan API di domain yang sama) — lihat `docs/SECURITY.md`.
 
 ## Format error
 
