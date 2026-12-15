@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import MobileShell from "@/components/MobileShell";
 import { CANDIDATES, getCandidateById } from "@/data/candidates";
@@ -6,7 +7,7 @@ export function generateStaticParams() {
   return CANDIDATES.map((c) => ({ id: c.id }));
 }
 
-export default async function DetailPage({
+async function DetailContent({
   params,
 }: {
   params: Promise<{ id: string }>;
@@ -15,7 +16,7 @@ export default async function DetailPage({
   const candidate = getCandidateById(id);
 
   return (
-    <MobileShell className="bg-[#f6f8fb] pb-[42px]">
+    <MobileShell className="bg-[#f6f8fb] flex flex-col">
       {/* Hero portrait */}
       <div className="relative h-[365px] w-full overflow-hidden">
         <img
@@ -27,24 +28,51 @@ export default async function DetailPage({
         {/* Portrait bottom fade */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[180px] bg-gradient-to-t from-[#f6f8fb] via-[#f6f8fb73] via-[55%] to-[#f6f8fb00]"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[180px] bg-gradient-to-t from-[#f6f8fb] via-[#f6f8fb80] via-[55%] to-[#f6f8fb00]"
         />
 
-        {/* Back button */}
-        <Link
-          href="/home"
-          aria-label="Kembali ke beranda"
-          className="absolute left-[24px] top-[42px] z-10 block size-[49px] hover:opacity-90 active:scale-95 transition"
-        >
-          <img
-            src="/assets/btn-back.svg"
-            alt=""
-            className="size-full max-w-none"
-          />
-        </Link>
+        {/* Top bar: Back button + quick candidate switcher */}
+        <div className="absolute inset-x-[24px] top-[42px] z-10 flex items-center justify-between">
+          <Link
+            href="/home"
+            aria-label="Kembali ke beranda"
+            className="relative block size-[49px] hover:opacity-90 active:scale-95 transition"
+          >
+            <div className="absolute inset-[-12.24%_-18.37%_-24.49%_-18.37%] pointer-events-none">
+              <img
+                src="/assets/btn-back.svg"
+                alt=""
+                className="block size-full max-w-none"
+              />
+            </div>
+          </Link>
+
+          <nav
+            aria-label="Pindah Paslon"
+            className="flex items-center gap-[6px] rounded-full bg-white/85 backdrop-blur-md p-[4px] shadow-[0px_4px_12px_rgba(28,46,74,0.12)]"
+          >
+            {CANDIDATES.map((item) => {
+              const active = item.id === candidate.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={`/detail/${item.id}`}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex h-[32px] min-w-[36px] items-center justify-center rounded-full px-[10px] text-[12px] font-bold transition ${
+                    active
+                      ? "bg-[#1c2e4a] text-white shadow-sm"
+                      : "text-[#4d617d] hover:bg-[#eaf0f8] hover:text-[#1c2e4a]"
+                  }`}
+                >
+                  {item.number}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
 
         {/* Candidate number badge */}
-        <div className="absolute right-[24px] top-[253px] z-10 flex h-[64px] w-[78px] items-center justify-center rounded-[18px] bg-[#1c2e4a] drop-shadow-[0px_4px_6px_#1c2e4a24]">
+        <div className="absolute right-[24px] top-[253px] z-10 flex h-[64px] w-[78px] items-center justify-center rounded-[18px] bg-[#1c2e4a] drop-shadow-[0px_6px_14px_rgba(28,46,74,0.22)]">
           <span
             className="text-[35px] font-bold leading-[46px] tracking-[-1.2px] text-white"
             style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
@@ -55,27 +83,30 @@ export default async function DetailPage({
       </div>
 
       {/* Content cards */}
-      <div className="relative z-10 -mt-[29px] flex flex-col gap-[16px] px-[24px]">
+      <div className="relative z-10 -mt-[29px] flex flex-1 flex-col gap-[16px] px-[24px] pb-[28px]">
         {/* Candidate identity card */}
-        <section className="rounded-[16px] bg-white p-[20px] shadow-[0px_8px_13px_#1c2e4a14]">
-          <h1 className="text-[24px] font-bold leading-[34px] tracking-[-0.8px] text-[#17253a]">
+        <section className="rounded-[18px] bg-white p-[20px] shadow-[0px_8px_20px_rgba(28,46,74,0.08)]">
+          <p className="text-[11px] font-semibold tracking-[0.08em] text-[#4d617d]">
+            {candidate.label}
+          </p>
+          <h1 className="mt-[2px] text-[22px] font-bold leading-[1.3] tracking-[-0.02em] text-[#17253a]">
             Profil Pasangan Calon
           </h1>
 
-          <div className="mt-[29px] grid grid-cols-2 gap-[16px]">
+          <div className="mt-[18px] grid grid-cols-2 gap-[16px] pt-[16px] border-t border-[#eaf0f8]">
             <div>
-              <p className="text-[11px] font-medium leading-[16px] tracking-[0.05px] text-[#4d617d]">
+              <p className="text-[11px] font-medium leading-[16px] text-[#4d617d]">
                 Calon Ketua OSIS
               </p>
-              <p className="mt-[4px] text-[15px] font-semibold leading-[21px] tracking-[-0.2px] text-[#17253a]">
+              <p className="mt-[4px] text-[15px] font-semibold leading-[21px] tracking-[-0.01em] text-[#17253a]">
                 {candidate.ketua}
               </p>
             </div>
             <div>
-              <p className="text-[11px] font-medium leading-[16px] tracking-[0.05px] text-[#4d617d]">
+              <p className="text-[11px] font-medium leading-[16px] text-[#4d617d]">
                 Calon Wakil Ketua OSIS
               </p>
-              <p className="mt-[4px] text-[15px] font-semibold leading-[21px] tracking-[-0.2px] text-[#17253a]">
+              <p className="mt-[4px] text-[15px] font-semibold leading-[21px] tracking-[-0.01em] text-[#17253a]">
                 {candidate.wakil}
               </p>
             </div>
@@ -83,39 +114,44 @@ export default async function DetailPage({
         </section>
 
         {/* Vision card */}
-        <section className="rounded-[16px] bg-[#eaf0f8] px-[20px] py-[16px]">
-          <h2 className="text-[24px] font-bold leading-[26px] tracking-[-0.28px] text-[#1c2e4a]">
+        <section className="rounded-[18px] bg-[#eaf0f8] p-[20px]">
+          <h2 className="text-[20px] font-bold leading-tight tracking-[-0.01em] text-[#1c2e4a]">
             Visi
           </h2>
-          <p className="mt-[8px] text-[14px] font-normal leading-[22px] text-[#41516a]">
+          <p className="mt-[10px] text-[14px] font-normal leading-[1.6] text-[#334155]">
             {candidate.visi}
           </p>
         </section>
 
         {/* Mission card */}
-        <section className="rounded-[16px] bg-white px-[20px] py-[16px]">
-          <h2 className="text-[24px] font-bold leading-[26px] tracking-[-0.28px] text-[#17253a]">
+        <section className="rounded-[18px] bg-white p-[20px] shadow-[0px_4px_14px_rgba(28,46,74,0.05)]">
+          <h2 className="text-[20px] font-bold leading-tight tracking-[-0.01em] text-[#17253a]">
             Misi
           </h2>
-          <ol className="mt-[8px] list-decimal pl-[21px] text-[14px] font-normal leading-[21px] text-[#41516a]">
+          <ol className="mt-[10px] list-decimal pl-[20px] space-y-[8px] text-[14px] font-normal leading-[1.55] text-[#41516a]">
             {candidate.misi.map((item, idx) => (
-              <li key={idx}>{item}</li>
+              <li key={idx} className="pl-[2px]">
+                {item}
+              </li>
             ))}
           </ol>
         </section>
 
         {/* Program Kerja card */}
-        <section className="rounded-[16px] bg-white px-[20px] py-[16px]">
-          <h2 className="text-[24px] font-bold leading-[26px] tracking-[-0.28px] text-[#17253a]">
+        <section className="rounded-[18px] bg-white p-[20px] shadow-[0px_4px_14px_rgba(28,46,74,0.05)]">
+          <h2 className="text-[20px] font-bold leading-tight tracking-[-0.01em] text-[#17253a]">
             Program Kerja
           </h2>
-          <div className="mt-[10px] flex flex-col gap-[16px]">
+          <div className="mt-[12px] flex flex-col gap-[16px]">
             {candidate.programKerja.map((prog) => (
-              <div key={prog.title}>
-                <h3 className="text-[15px] font-semibold leading-[22px] tracking-[-0.1px] text-[#1c2e4a]">
+              <div
+                key={prog.title}
+                className="rounded-[12px] bg-[#f6f8fb] p-[14px]"
+              >
+                <h3 className="text-[15px] font-semibold leading-[22px] tracking-[-0.01em] text-[#1c2e4a]">
                   {prog.title}
                 </h3>
-                <ul className="mt-[4px] list-disc pl-[21px] text-[14px] font-normal leading-[21px] text-[#41516a]">
+                <ul className="mt-[6px] list-disc pl-[18px] space-y-[4px] text-[13.5px] font-normal leading-[1.55] text-[#41516a]">
                   {prog.points.map((pt, idx) => (
                     <li key={idx}>{pt}</li>
                   ))}
@@ -124,15 +160,35 @@ export default async function DetailPage({
             ))}
           </div>
         </section>
+      </div>
 
-        {/* Primary CTA */}
+      {/* Sticky Bottom CTA */}
+      <div className="sticky bottom-0 z-20 bg-[#f6f8fb]/90 backdrop-blur-md border-t border-[#1c2e4a]/8 px-[24px] py-[16px]">
         <Link
           href={`/voting?selected=${candidate.id}`}
-          className="mt-[16px] flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_4px_10px_0px_#1c2e4a21] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] active:scale-[0.99] transition"
+          className="flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_6px_16px_0px_rgba(28,46,74,0.22)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] active:scale-[0.99] transition"
         >
-          Pilih Paslon
+          Pilih Paslon {candidate.number}
         </Link>
       </div>
     </MobileShell>
+  );
+}
+
+export default function DetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <MobileShell className="bg-[#f6f8fb] flex items-center justify-center">
+          <span className="text-[14px] text-[#41516a]">Memuat...</span>
+        </MobileShell>
+      }
+    >
+      <DetailContent params={params} />
+    </Suspense>
   );
 }
