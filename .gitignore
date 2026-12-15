@@ -1,18 +1,3 @@
-# Build output
-/bin/
-
-# Local runtime data
-/storage/
-/.env
-
-# Test and coverage artifacts
-*.test
-*.out
-coverage.html
-
-# OS / editor files
-.DS_Store
-.idea/
-.vscode/
-
+# Local-only design assets (not part of the application repositories)
 /design/
+.DS_Store
