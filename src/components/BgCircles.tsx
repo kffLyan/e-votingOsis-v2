@@ -7,17 +7,17 @@ export default function BgCircles() {
       <img
         alt=""
         src="/assets/bg-circle-lg.svg"
-        className="absolute left-[-141px] top-[-79px] size-[557px] max-w-none select-none"
+        className="anim-float-a absolute left-[-141px] top-[-79px] size-[557px] max-w-none select-none"
       />
       <img
         alt=""
         src="/assets/bg-circle-md.svg"
-        className="absolute left-[138px] top-[385px] size-[369px] max-w-none select-none"
+        className="anim-float-b absolute left-[138px] top-[385px] size-[369px] max-w-none select-none"
       />
       <img
         alt=""
         src="/assets/bg-circle-lg.svg"
-        className="absolute left-[-169px] top-[560px] size-[557px] max-w-none select-none"
+        className="anim-float-c absolute left-[-169px] top-[560px] size-[557px] max-w-none select-none"
       />
     </div>
   );

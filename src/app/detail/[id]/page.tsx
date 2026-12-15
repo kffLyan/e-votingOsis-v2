@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import React, { Suspense } from "react";
 import Link from "next/link";
 import MobileShell from "@/components/MobileShell";
 import { CANDIDATES, getCandidateById } from "@/data/candidates";
@@ -22,7 +22,7 @@ async function DetailContent({
         <img
           src={candidate.photo}
           alt={candidate.shortName}
-          className={`absolute max-w-none pointer-events-none ${candidate.detailImgClass}`}
+          className={`anim-hero-settle absolute max-w-none pointer-events-none ${candidate.detailImgClass}`}
         />
 
         {/* Portrait bottom fade */}
@@ -32,7 +32,10 @@ async function DetailContent({
         />
 
         {/* Top bar: Back button + quick candidate switcher */}
-        <div className="absolute inset-x-[24px] top-[42px] z-10 flex items-center justify-between">
+        <div
+          className="anim-enter absolute inset-x-[24px] top-[42px] z-10 flex items-center justify-between"
+          style={{ "--delay": "40ms" } as React.CSSProperties}
+        >
           <Link
             href="/home"
             aria-label="Kembali ke beranda"
@@ -49,7 +52,7 @@ async function DetailContent({
 
           <nav
             aria-label="Pindah Paslon"
-            className="flex items-center gap-[6px] rounded-full bg-white/85 backdrop-blur-md p-[4px] shadow-[0px_4px_12px_rgba(28,46,74,0.12)]"
+            className="flex items-center gap-[6px] rounded-full bg-white/90 p-[4px] shadow-[0px_4px_14px_rgba(28,46,74,0.14)]"
           >
             {CANDIDATES.map((item) => {
               const active = item.id === candidate.id;
@@ -58,9 +61,9 @@ async function DetailContent({
                   key={item.id}
                   href={`/detail/${item.id}`}
                   aria-current={active ? "page" : undefined}
-                  className={`flex h-[32px] min-w-[36px] items-center justify-center rounded-full px-[10px] text-[12px] font-bold transition ${
+                  className={`flex h-[32px] min-w-[36px] items-center justify-center rounded-full px-[10px] text-[12px] font-bold transition-all duration-200 ${
                     active
-                      ? "bg-[#1c2e4a] text-white shadow-sm"
+                      ? "bg-[#1c2e4a] text-white shadow-sm scale-[1.03]"
                       : "text-[#4d617d] hover:bg-[#eaf0f8] hover:text-[#1c2e4a]"
                   }`}
                 >
@@ -72,7 +75,10 @@ async function DetailContent({
         </div>
 
         {/* Candidate number badge */}
-        <div className="absolute right-[24px] top-[253px] z-10 flex h-[64px] w-[78px] items-center justify-center rounded-[18px] bg-[#1c2e4a] drop-shadow-[0px_6px_14px_rgba(28,46,74,0.22)]">
+        <div
+          className="anim-badge-spring absolute right-[24px] top-[253px] z-10 flex h-[64px] w-[78px] items-center justify-center rounded-[18px] bg-[#1c2e4a] drop-shadow-[0px_8px_16px_rgba(28,46,74,0.24)]"
+          style={{ "--delay": "140ms" } as React.CSSProperties}
+        >
           <span
             className="text-[35px] font-bold leading-[46px] tracking-[-1.2px] text-white"
             style={{ fontFamily: "var(--font-inter), Inter, sans-serif" }}
@@ -85,7 +91,10 @@ async function DetailContent({
       {/* Content cards */}
       <div className="relative z-10 -mt-[29px] flex flex-1 flex-col gap-[16px] px-[24px] pb-[28px]">
         {/* Candidate identity card */}
-        <section className="rounded-[18px] bg-white p-[20px] shadow-[0px_8px_20px_rgba(28,46,74,0.08)]">
+        <section
+          className="anim-enter rounded-[18px] bg-white p-[20px] shadow-[0px_8px_20px_rgba(28,46,74,0.08)]"
+          style={{ "--delay": "100ms" } as React.CSSProperties}
+        >
           <p className="text-[11px] font-semibold tracking-[0.08em] text-[#4d617d]">
             {candidate.label}
           </p>
@@ -114,7 +123,10 @@ async function DetailContent({
         </section>
 
         {/* Vision card */}
-        <section className="rounded-[18px] bg-[#eaf0f8] p-[20px]">
+        <section
+          className="anim-enter rounded-[18px] bg-[#eaf0f8] p-[20px]"
+          style={{ "--delay": "180ms" } as React.CSSProperties}
+        >
           <h2 className="text-[20px] font-bold leading-tight tracking-[-0.01em] text-[#1c2e4a]">
             Visi
           </h2>
@@ -124,7 +136,10 @@ async function DetailContent({
         </section>
 
         {/* Mission card */}
-        <section className="rounded-[18px] bg-white p-[20px] shadow-[0px_4px_14px_rgba(28,46,74,0.05)]">
+        <section
+          className="anim-enter rounded-[18px] bg-white p-[20px] shadow-[0px_4px_14px_rgba(28,46,74,0.05)]"
+          style={{ "--delay": "260ms" } as React.CSSProperties}
+        >
           <h2 className="text-[20px] font-bold leading-tight tracking-[-0.01em] text-[#17253a]">
             Misi
           </h2>
@@ -138,15 +153,18 @@ async function DetailContent({
         </section>
 
         {/* Program Kerja card */}
-        <section className="rounded-[18px] bg-white p-[20px] shadow-[0px_4px_14px_rgba(28,46,74,0.05)]">
+        <section
+          className="anim-enter rounded-[18px] bg-white p-[20px] shadow-[0px_4px_14px_rgba(28,46,74,0.05)]"
+          style={{ "--delay": "340ms" } as React.CSSProperties}
+        >
           <h2 className="text-[20px] font-bold leading-tight tracking-[-0.01em] text-[#17253a]">
             Program Kerja
           </h2>
-          <div className="mt-[12px] flex flex-col gap-[16px]">
+          <div className="mt-[12px] flex flex-col gap-[14px]">
             {candidate.programKerja.map((prog) => (
               <div
                 key={prog.title}
-                className="rounded-[12px] bg-[#f6f8fb] p-[14px]"
+                className="rounded-[12px] bg-[#f6f8fb] p-[14px] hover:bg-[#eef3f9] transition-colors duration-200"
               >
                 <h3 className="text-[15px] font-semibold leading-[22px] tracking-[-0.01em] text-[#1c2e4a]">
                   {prog.title}
@@ -163,10 +181,10 @@ async function DetailContent({
       </div>
 
       {/* Sticky Bottom CTA */}
-      <div className="sticky bottom-0 z-20 bg-[#f6f8fb]/90 backdrop-blur-md border-t border-[#1c2e4a]/8 px-[24px] py-[16px]">
+      <div className="sticky bottom-0 z-20 bg-[#f6f8fb]/95 border-t border-[#1c2e4a]/8 px-[24px] py-[16px]">
         <Link
           href={`/voting?selected=${candidate.id}`}
-          className="flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_6px_16px_0px_rgba(28,46,74,0.22)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] active:scale-[0.99] transition"
+          className="btn-shimmer flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_8px_20px_0px_rgba(28,46,74,0.25)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] hover:-translate-y-[1px] active:scale-[0.98] transition-all duration-200"
         >
           Pilih Paslon {candidate.number}
         </Link>

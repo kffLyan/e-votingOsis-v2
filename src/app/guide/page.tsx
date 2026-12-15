@@ -1,3 +1,4 @@
+import React from "react";
 import Link from "next/link";
 import MobileShell from "@/components/MobileShell";
 import BgCircles from "@/components/BgCircles";
@@ -48,7 +49,10 @@ export default function GuidePage() {
       <BgCircles />
 
       <div className="relative z-10 flex flex-1 flex-col">
-        <div>
+        <div
+          className="anim-enter"
+          style={{ "--delay": "0ms" } as React.CSSProperties}
+        >
           <span className="inline-block rounded-full bg-[#1c2e4a]/10 px-[12px] py-[4px] text-[11px] font-semibold tracking-[0.04em] text-[#1c2e4a]">
             PEMILIHAN OSIS 2027/2028
           </span>
@@ -60,10 +64,11 @@ export default function GuidePage() {
         </div>
 
         <div className="mt-[28px] flex flex-col gap-[16px]">
-          {STEPS.map((step) => (
+          {STEPS.map((step, idx) => (
             <section
               key={step.num}
-              className="bg-white rounded-[18px] shadow-[0px_6px_18px_0px_rgba(28,46,74,0.07)] p-[16px] flex items-start gap-[14px]"
+              style={{ "--delay": `${100 + idx * 90}ms` } as React.CSSProperties}
+              className="anim-enter bg-white rounded-[18px] shadow-[0px_6px_18px_0px_rgba(28,46,74,0.07)] hover:shadow-[0px_10px_26px_0px_rgba(28,46,74,0.11)] hover:-translate-y-[2px] transition-all duration-200 p-[16px] flex items-start gap-[14px]"
             >
               <div className="size-[44px] shrink-0 rounded-[14px] bg-[#1c2e4a] flex items-center justify-center text-[20px] font-bold text-white shadow-[0px_4px_10px_rgba(28,46,74,0.2)]">
                 {step.num}
@@ -80,8 +85,11 @@ export default function GuidePage() {
           ))}
         </div>
 
-        <div className="mt-auto pt-[28px]">
-          <div className="rounded-[14px] bg-white/75 border border-[#1c2e4a]/10 px-[16px] py-[12px] text-[12px] font-normal leading-[1.55] text-[#41516a]">
+        <div
+          className="anim-enter mt-auto pt-[28px]"
+          style={{ "--delay": "380ms" } as React.CSSProperties}
+        >
+          <div className="rounded-[14px] bg-white/80 border border-[#1c2e4a]/10 px-[16px] py-[12px] text-[12px] font-normal leading-[1.55] text-[#41516a]">
             <p className="font-semibold text-[#17253a] mb-[4px]">Catatan:</p>
             <ul className="list-disc pl-[16px] space-y-[2px]">
               <li>Setiap siswa hanya memiliki satu hak suara.</li>
@@ -92,7 +100,7 @@ export default function GuidePage() {
 
           <Link
             href="/home"
-            className="mt-[16px] flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_6px_16px_0px_rgba(28,46,74,0.22)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] active:scale-[0.99] transition"
+            className="btn-shimmer mt-[16px] flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_8px_20px_0px_rgba(28,46,74,0.25)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] hover:-translate-y-[1px] active:scale-[0.98] transition-all duration-200"
           >
             Saya Mengerti, Mulai Pemilihan
           </Link>
