@@ -37,11 +37,11 @@ export default function LoginPage() {
     setSubmitState("loading");
 
     setTimeout(() => {
-      if (code === "USED01") {
+      if (code.toUpperCase() === "USED01") {
         router.push("/status/already-voted");
         return;
       }
-      if (code === "FAIL01") {
+      if (code.toUpperCase() === "FAIL01") {
         router.push("/status/failed");
         return;
       }
@@ -71,20 +71,18 @@ export default function LoginPage() {
     const el = inputRef.current;
     if (!el) return;
     const end = el.value.length;
-    requestAnimationFrame(() => {
-      try {
-        el.setSelectionRange(end, end);
-      } catch {
-        // Ignore browsers that disallow selectionRange on certain input states
-      }
-    });
+    try {
+      el.setSelectionRange(end, end);
+    } catch {
+      // Ignore browsers that disallow selectionRange on certain input states
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (submittingRef.current) return;
+    // Keep original case in the native input value so Android Gboard IME composition doesn't reset
     const cleaned = e.target.value
       .replace(/[^a-zA-Z0-9]/g, "")
-      .toUpperCase()
       .slice(0, TOKEN_LENGTH);
     if (error) setError("");
     setToken(cleaned);
@@ -106,7 +104,7 @@ export default function LoginPage() {
   };
 
   const renderBox = (idx: number) => {
-    const val = token[idx] ?? "";
+    const val = (token[idx] ?? "").toUpperCase();
     const filled = Boolean(val);
     const isActiveBox =
       isFocused && submitState === "idle" && idx === activeIdx;
@@ -249,10 +247,11 @@ export default function LoginPage() {
             ref={inputRef}
             type="text"
             inputMode="text"
-            autoComplete="one-time-code"
+            autoComplete="off"
             autoCapitalize="characters"
             autoCorrect="off"
             spellCheck={false}
+            data-form-type="other"
             enterKeyHint="go"
             maxLength={TOKEN_LENGTH}
             value={token}
@@ -264,7 +263,6 @@ export default function LoginPage() {
             }}
             onBlur={() => setIsFocused(false)}
             onClick={pinCaretToEnd}
-            onSelect={pinCaretToEnd}
             onChange={handleChange}
             className="absolute inset-0 z-20 size-full opacity-0 cursor-text text-[16px] caret-transparent text-transparent selection:bg-transparent"
           />
