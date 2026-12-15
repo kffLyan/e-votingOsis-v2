@@ -26,6 +26,18 @@ export default function LoginPage() {
   const isComplete = filledCount === TOKEN_LENGTH;
   const activeIdx = Math.min(filledCount, TOKEN_LENGTH - 1);
 
+  const resetForm = () => {
+    if (autoSubmitTimerRef.current) {
+      clearTimeout(autoSubmitTimerRef.current);
+      autoSubmitTimerRef.current = null;
+    }
+    submittingRef.current = false;
+    setToken("");
+    setError("");
+    setSubmitState("idle");
+    setShakeKey(0);
+  };
+
   const submitToken = async (code: string) => {
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -41,17 +53,20 @@ export default function LoginPage() {
     try {
       const session = await redeemToken(code);
       if (session.status !== "active") {
+        resetForm();
         router.replace("/status/already-voted");
         return;
       }
       setSubmitState("success");
       setTimeout(() => {
+        resetForm();
         router.push("/guide");
       }, 420);
     } catch (err) {
       submittingRef.current = false;
 
       if (err instanceof ApiError && err.code === "token_used") {
+        resetForm();
         router.replace("/status/already-voted");
         return;
       }
