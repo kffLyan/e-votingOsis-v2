@@ -11,24 +11,114 @@ import {
 } from "framer-motion";
 import MobileShell from "@/components/MobileShell";
 import RollingNumber from "@/components/RollingNumber";
-import { CANDIDATES, getCandidateById } from "@/data/candidates";
+import type { Candidate } from "@/lib/api";
+import { useBallotCandidates } from "@/lib/useBallotCandidates";
 
 export default function DetailView({
   initialId,
   onBack,
+  candidates: initialCandidates,
 }: {
   initialId: string;
   onBack?: () => void;
+  candidates?: Candidate[];
 }) {
   const [activeId, setActiveId] = useState(initialId);
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  const candidate = getCandidateById(activeId);
-  const currentIdx = CANDIDATES.findIndex((c) => c.id === candidate.id);
+  const { candidates: fetchedCandidates, error, reload } = useBallotCandidates({
+    enabled: initialCandidates === undefined,
+  });
+  const candidates = initialCandidates ?? fetchedCandidates;
   const isOverlay = Boolean(onBack);
 
   const { scrollY } = useScroll(isOverlay ? { container: scrollRef } : undefined);
   const portraitY = useTransform(scrollY, [0, 360], [0, 42]);
   const portraitOpacity = useTransform(scrollY, [0, 360], [1, 0.85]);
+
+  const renderShell = (content: React.ReactNode) => {
+    if (isOverlay) {
+      return (
+        <div className="fixed inset-0 z-50 flex justify-center overflow-hidden">
+          <motion.div
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.28 } }}
+            exit={{ opacity: 0, transition: { duration: 0.22 } }}
+            className="pointer-events-none fixed inset-0 bg-[#1c2e4a]/25"
+          />
+          <motion.div
+            ref={scrollRef}
+            initial={{ x: "100%" }}
+            animate={{
+              x: "0%",
+              transition: { duration: 0.36, ease: [0.22, 1, 0.36, 1] },
+            }}
+            exit={{
+              x: "100%",
+              transition: { duration: 0.26, ease: [0.32, 0.72, 0, 1] },
+            }}
+            className="relative z-10 w-full sm:max-w-[480px] h-dvh overflow-y-auto bg-[#f6f8fb] sm:shadow-[-12px_0_32px_rgba(28,46,74,0.18)] will-change-transform"
+          >
+            {content}
+          </motion.div>
+        </div>
+      );
+    }
+    return <MobileShell className="bg-[#f6f8fb]">{content}</MobileShell>;
+  };
+
+  if (!candidates) {
+    return (
+      <div className="min-h-dvh w-full bg-[#f6f8fb]">
+        {renderShell(
+          <div className="flex min-h-dvh w-full flex-col items-center justify-center gap-[12px] bg-[#f6f8fb] px-[24px] text-center">
+            {error ? (
+              <>
+                <p className="text-[13px] font-medium leading-[1.5] text-red-700">
+                  {error}
+                </p>
+                <button
+                  type="button"
+                  onClick={reload}
+                  className="h-[40px] rounded-[10px] bg-[#1c2e4a] px-[18px] text-[13px] font-semibold text-white hover:bg-[#16253c] transition-colors cursor-pointer"
+                >
+                  Coba Lagi
+                </button>
+              </>
+            ) : (
+              <p className="text-[14px] text-[#41516a]">
+                Memuat pasangan calon...
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (candidates.length === 0) {
+    return (
+      <div className="min-h-dvh w-full bg-[#f6f8fb]">
+        {renderShell(
+          <div className="flex min-h-dvh w-full flex-col items-center justify-center gap-[14px] bg-[#f6f8fb] px-[24px] text-center">
+            <p className="text-[14px] font-medium text-[#41516a]">
+              Belum ada pasangan calon yang terdaftar.
+            </p>
+            <Link
+              href="/home"
+              className="flex h-[42px] items-center justify-center rounded-[10px] bg-[#1c2e4a] px-[18px] text-[13px] font-semibold text-white hover:bg-[#16253c] transition-colors"
+            >
+              Kembali ke Beranda
+            </Link>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const candidate =
+    candidates.find((item) => item.id === activeId) ?? candidates[0];
+  const currentIdx = candidates.findIndex((item) => item.id === candidate.id);
 
   const handleSelectCandidate = (nextId: string) => {
     if (nextId === activeId) return;
@@ -47,10 +137,10 @@ export default function DetailView({
     info: PanInfo
   ) => {
     const threshold = 65;
-    if (info.offset.x < -threshold && currentIdx < CANDIDATES.length - 1) {
-      handleSelectCandidate(CANDIDATES[currentIdx + 1].id);
+    if (info.offset.x < -threshold && currentIdx < candidates.length - 1) {
+      handleSelectCandidate(candidates[currentIdx + 1].id);
     } else if (info.offset.x > threshold && currentIdx > 0) {
-      handleSelectCandidate(CANDIDATES[currentIdx - 1].id);
+      handleSelectCandidate(candidates[currentIdx - 1].id);
     }
   };
 
@@ -63,16 +153,29 @@ export default function DetailView({
           className="absolute inset-0"
         >
           <AnimatePresence mode="wait" initial={false}>
-            <motion.img
-              key={candidate.id}
-              src={candidate.photo}
-              alt={candidate.shortName}
-              initial={{ opacity: 0, scale: 1.03 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              className={`absolute max-w-none pointer-events-none select-none ${candidate.detailImgClass}`}
-            />
+            {candidate.photo ? (
+              <motion.img
+                key={candidate.id}
+                src={candidate.photo}
+                alt={candidate.shortName}
+                initial={{ opacity: 0, scale: 1.03 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute size-full object-cover object-center pointer-events-none select-none"
+              />
+            ) : (
+              <motion.div
+                key={candidate.id}
+                initial={{ opacity: 0, scale: 1.03 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute inset-0 flex items-center justify-center text-[15px] font-semibold text-[#4d617d]"
+              >
+                {candidate.label}
+              </motion.div>
+            )}
           </AnimatePresence>
         </motion.div>
 
@@ -126,7 +229,7 @@ export default function DetailView({
             aria-label="Pindah Paslon"
             className="flex items-center gap-[4px] rounded-full bg-white/90 p-[4px] shadow-[0px_4px_14px_rgba(28,46,74,0.14)]"
           >
-            {CANDIDATES.map((item) => {
+            {candidates.map((item) => {
               const active = item.id === candidate.id;
               return (
                 <button
@@ -305,37 +408,5 @@ export default function DetailView({
     </div>
   );
 
-  if (isOverlay) {
-    return (
-      <div className="fixed inset-0 z-50 flex justify-center overflow-hidden">
-        {/* Soft scrim behind sliding page */}
-        <motion.div
-          aria-hidden="true"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1, transition: { duration: 0.28 } }}
-          exit={{ opacity: 0, transition: { duration: 0.22 } }}
-          className="pointer-events-none fixed inset-0 bg-[#1c2e4a]/25"
-        />
-
-        {/* Native iOS Push/Pop horizontal slide */}
-        <motion.div
-          ref={scrollRef}
-          initial={{ x: "100%" }}
-          animate={{
-            x: "0%",
-            transition: { duration: 0.36, ease: [0.22, 1, 0.36, 1] },
-          }}
-          exit={{
-            x: "100%",
-            transition: { duration: 0.26, ease: [0.32, 0.72, 0, 1] },
-          }}
-          className="relative z-10 w-full sm:max-w-[480px] h-dvh overflow-y-auto bg-[#f6f8fb] sm:shadow-[-12px_0_32px_rgba(28,46,74,0.18)] will-change-transform"
-        >
-          {innerContent}
-        </motion.div>
-      </div>
-    );
-  }
-
-  return <MobileShell className="bg-[#f6f8fb]">{innerContent}</MobileShell>;
+  return renderShell(innerContent);
 }

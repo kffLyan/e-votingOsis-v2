@@ -1,11 +1,6 @@
 import { Suspense } from "react";
 import MobileShell from "@/components/MobileShell";
 import DetailView from "@/components/DetailView";
-import { CANDIDATES } from "@/data/candidates";
-
-export function generateStaticParams() {
-  return CANDIDATES.map((c) => ({ id: c.id }));
-}
 
 async function DetailLoader({
   params,

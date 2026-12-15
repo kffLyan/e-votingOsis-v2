@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import MobileShell from "@/components/MobileShell";
 import BgCircles from "@/components/BgCircles";
 import RollingNumber from "@/components/RollingNumber";
+import { ApiError, redeemToken } from "@/lib/api";
 
 const TOKEN_LENGTH = 6;
 type SubmitState = "idle" | "loading" | "success";
@@ -25,7 +26,7 @@ export default function LoginPage() {
   const isComplete = filledCount === TOKEN_LENGTH;
   const activeIdx = Math.min(filledCount, TOKEN_LENGTH - 1);
 
-  const submitToken = (code: string) => {
+  const submitToken = async (code: string) => {
     if (submittingRef.current) return;
     submittingRef.current = true;
     if (autoSubmitTimerRef.current) {
@@ -34,29 +35,51 @@ export default function LoginPage() {
     }
 
     inputRef.current?.blur();
+    setError("");
     setSubmitState("loading");
 
-    setTimeout(() => {
-      if (code.toUpperCase() === "USED01") {
-        router.push("/status/already-voted");
-        return;
-      }
-      if (code.toUpperCase() === "FAIL01") {
-        router.push("/status/failed");
+    try {
+      const session = await redeemToken(code);
+      if (session.status !== "active") {
+        router.replace("/status/already-voted");
         return;
       }
       setSubmitState("success");
       setTimeout(() => {
         router.push("/guide");
       }, 420);
-    }, 480);
+    } catch (err) {
+      submittingRef.current = false;
+
+      if (err instanceof ApiError && err.code === "token_used") {
+        router.replace("/status/already-voted");
+        return;
+      }
+
+      if (err instanceof ApiError && err.code === "invalid_token") {
+        setToken("");
+        setSubmitState("idle");
+        setError("Token tidak valid. Periksa kembali atau hubungi panitia MPK.");
+        setShakeKey((k) => k + 1);
+        inputRef.current?.focus();
+        return;
+      }
+
+      setSubmitState("idle");
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "Terjadi kesalahan. Silakan coba lagi."
+      );
+      setShakeKey((k) => k + 1);
+    }
   };
 
   // Auto-submit cleanly after the 6-box completion wave finishes
   useEffect(() => {
     if (isComplete && !submittingRef.current) {
       autoSubmitTimerRef.current = setTimeout(() => {
-        submitToken(token);
+        void submitToken(token);
       }, 420);
     }
     return () => {
@@ -100,7 +123,7 @@ export default function LoginPage() {
       return;
     }
 
-    submitToken(token);
+    void submitToken(token);
   };
 
   const renderBox = (idx: number) => {

@@ -6,29 +6,34 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import MobileShell from "@/components/MobileShell";
 import RollingNumber from "@/components/RollingNumber";
-import { CANDIDATES, getCandidateById } from "@/data/candidates";
+import { ApiError, castVote, getBallotSession } from "@/lib/api";
+import { useBallotCandidates } from "@/lib/useBallotCandidates";
 
 type VoteSubmitState = "idle" | "loading" | "done";
 
 function VotingContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { candidates, error, reload } = useBallotCandidates();
   const paramSelected = searchParams.get("selected");
   const validParam =
-    paramSelected && CANDIDATES.some((c) => c.id === paramSelected)
+    paramSelected && candidates?.some((c) => c.id === paramSelected)
       ? paramSelected
       : null;
 
-  const [selectedId, setSelectedId] = useState<string | null>(validParam);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitState, setSubmitState] = useState<VoteSubmitState>("idle");
+  const [submitError, setSubmitError] = useState("");
 
   // Sync selected candidate with ?selected= query param (auto-select from /detail/[id], empty from /home)
   useEffect(() => {
     setSelectedId(validParam);
   }, [validParam]);
 
-  const selectedCandidate = selectedId ? getCandidateById(selectedId) : null;
+  const selectedCandidate = selectedId
+    ? (candidates?.find((c) => c.id === selectedId) ?? null)
+    : null;
   const isSubmitting = submitState !== "idle";
 
   useEffect(() => {
@@ -42,16 +47,54 @@ function VotingContent() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showConfirm, isSubmitting]);
 
-  const handleConfirmVote = () => {
+  const handleConfirmVote = async () => {
     if (!selectedCandidate || isSubmitting) return;
+    setSubmitError("");
     // Morph: idle -> loading -> emerald checkmark -> navigate
     setSubmitState("loading");
-    setTimeout(() => {
+
+    try {
+      const session = await getBallotSession();
+      if (session.status !== "active") {
+        router.replace("/status/success");
+        return;
+      }
+
+      await castVote(selectedCandidate.paslonId, session.csrf_token);
       setSubmitState("done");
       setTimeout(() => {
-        router.push("/status/success");
-      }, 450);
-    }, 550);
+        router.replace("/status/success");
+      }, 420);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        if (err.code === "already_voted") {
+          router.replace("/status/success");
+          return;
+        }
+        if (
+          err.code === "ballot_session_expired" ||
+          err.code === "ballot_session_required"
+        ) {
+          router.replace("/");
+          return;
+        }
+        if (
+          err.code === "election_closed" ||
+          err.code === "election_not_open" ||
+          err.code === "csrf_invalid" ||
+          err.code === "invalid_paslon" ||
+          err.code === "validation_error" ||
+          err.code === "too_many_requests"
+        ) {
+          setSubmitState("idle");
+          setSubmitError(err.message);
+          return;
+        }
+        router.replace("/status/failed");
+        return;
+      }
+      router.replace("/status/failed");
+    }
   };
 
   return (
@@ -99,121 +142,159 @@ function VotingContent() {
         </motion.div>
 
         {/* Candidate Selection Cards — 40ms stagger + Layout Animation */}
-        <div
-          role="radiogroup"
-          aria-label="Pilih Pasangan Calon"
-          className="mt-[22px] flex flex-col gap-[14px]"
-        >
-          {CANDIDATES.map((candidate, idx) => {
-            const isSelected = selectedId === candidate.id;
-            return (
-              <motion.div
-                key={candidate.id}
-                layout
-                role="radio"
-                aria-checked={isSelected}
-                tabIndex={0}
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                whileTap={{ scale: 0.985 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 400,
-                  damping: 28,
-                  delay: 0.08 + idx * 0.04,
-                }}
-                onClick={() => setSelectedId(candidate.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
+        {error ? (
+          <div className="mt-[22px] rounded-[16px] border border-red-200 bg-red-50/60 px-[16px] py-[18px] text-center">
+            <p className="text-[13px] font-medium leading-[1.5] text-red-700">
+              {error}
+            </p>
+            <button
+              type="button"
+              onClick={reload}
+              className="mt-[12px] h-[40px] rounded-[10px] bg-[#1c2e4a] px-[18px] text-[13px] font-semibold text-white hover:bg-[#16253c] transition-colors cursor-pointer"
+            >
+              Coba Lagi
+            </button>
+          </div>
+        ) : !candidates ? (
+          <div className="mt-[22px] flex flex-col gap-[14px]" aria-busy="true">
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className="h-[178px] w-full animate-pulse rounded-[18px] border border-[#1c2e4a]/8 bg-white"
+              />
+            ))}
+          </div>
+        ) : candidates.length === 0 ? (
+          <div className="mt-[22px] rounded-[16px] border border-[#1c2e4a]/10 bg-white px-[16px] py-[20px] text-center text-[13px] font-medium text-[#4d617d]">
+            Belum ada pasangan calon yang terdaftar.
+          </div>
+        ) : (
+          <div
+            role="radiogroup"
+            aria-label="Pilih Pasangan Calon"
+            className="mt-[22px] flex flex-col gap-[14px]"
+          >
+            {candidates.map((candidate, idx) => {
+              const isSelected = selectedId === candidate.id;
+              return (
+                <motion.div
+                  key={candidate.id}
+                  layout
+                  role="radio"
+                  aria-checked={isSelected}
+                  tabIndex={0}
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileTap={{ scale: 0.985 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 400,
+                    damping: 28,
+                    delay: 0.08 + idx * 0.04,
+                  }}
+                  onClick={() => {
                     setSelectedId(candidate.id);
-                  }
-                }}
-                className={`relative group flex items-stretch gap-[14px] rounded-[18px] p-[12px] cursor-pointer transition-colors duration-200 ${
-                  isSelected
-                    ? "bg-[#edf3fa] shadow-[0px_10px_24px_rgba(28,46,74,0.14)]"
-                    : "bg-white border border-[#1c2e4a]/8 shadow-[0px_4px_12px_rgba(28,46,74,0.06)] hover:border-[#1c2e4a]/25"
-                }`}
-              >
-                {/* Shared Layout Highlight Border glides between selected cards */}
-                {isSelected && (
-                  <motion.span
-                    layoutId="voting-selected-border"
-                    transition={{
-                      type: "spring",
-                      stiffness: 440,
-                      damping: 32,
-                    }}
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 rounded-[18px] border-[2px] border-[#1c2e4a]"
-                  />
-                )}
+                    setSubmitError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setSelectedId(candidate.id);
+                      setSubmitError("");
+                    }
+                  }}
+                  className={`relative group flex items-stretch gap-[14px] rounded-[18px] p-[12px] cursor-pointer transition-colors duration-200 ${
+                    isSelected
+                      ? "bg-[#edf3fa] shadow-[0px_10px_24px_rgba(28,46,74,0.14)]"
+                      : "bg-white border border-[#1c2e4a]/8 shadow-[0px_4px_12px_rgba(28,46,74,0.06)] hover:border-[#1c2e4a]/25"
+                  }`}
+                >
+                  {/* Shared Layout Highlight Border glides between selected cards */}
+                  {isSelected && (
+                    <motion.span
+                      layoutId="voting-selected-border"
+                      transition={{
+                        type: "spring",
+                        stiffness: 440,
+                        damping: 32,
+                      }}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-[18px] border-[2px] border-[#1c2e4a]"
+                    />
+                  )}
 
-                {/* Photo */}
-                <div className="relative h-[154px] w-[166px] shrink-0 overflow-hidden rounded-[12px] bg-[#f3f6fa]">
-                  <img
-                    src={candidate.photo}
-                    alt={candidate.shortName}
-                    className={`absolute max-w-none pointer-events-none transition-transform duration-500 ease-out group-hover:scale-[1.04] ${candidate.votingImgClass}`}
-                  />
-                </div>
-
-                {/* Info & actions */}
-                <div className="relative z-10 flex flex-1 flex-col justify-between min-w-0 py-[2px]">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`text-[11px] font-semibold leading-[16px] tracking-[0.08em] transition-colors ${
-                          isSelected ? "text-[#1c2e4a]" : "text-[#4d617d]"
-                        }`}
-                      >
+                  {/* Photo */}
+                  <div className="relative h-[154px] w-[166px] shrink-0 overflow-hidden rounded-[12px] bg-[#f3f6fa]">
+                    {candidate.photo ? (
+                      <img
+                        src={candidate.photo}
+                        alt={candidate.shortName}
+                        className="size-full object-cover object-center pointer-events-none transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+                      />
+                    ) : (
+                      <div className="flex size-full items-center justify-center px-[10px] text-center text-[12px] font-semibold text-[#4d617d]">
                         {candidate.label}
-                      </span>
-
-                      {/* Radio indicator with gliding layoutId dot */}
-                      <span
-                        aria-hidden="true"
-                        className={`relative flex size-[20px] shrink-0 items-center justify-center rounded-full border-[1.8px] transition-colors ${
-                          isSelected
-                            ? "border-[#1c2e4a]"
-                            : "border-[#94a3b8]/70"
-                        }`}
-                      >
-                        {isSelected && (
-                          <motion.span
-                            layoutId="voting-radio-dot"
-                            transition={{
-                              type: "spring",
-                              stiffness: 520,
-                              damping: 28,
-                            }}
-                            className="size-[10px] rounded-full bg-[#1c2e4a]"
-                          />
-                        )}
-                      </span>
-                    </div>
-
-                    <h2 className="mt-[4px] text-[16px] font-bold leading-[1.3] tracking-[-0.01em] text-[#17253a]">
-                      {candidate.shortName}
-                    </h2>
-
-                    <p className="mt-[4px] text-[12.5px] font-normal leading-[1.4] text-[#41516a] line-clamp-3">
-                      {candidate.tagline}
-                    </p>
+                      </div>
+                    )}
                   </div>
 
-                  <Link
-                    href={`/detail/${candidate.id}`}
-                    onClick={(e) => e.stopPropagation()}
-                    className="mt-[10px] flex h-[38px] w-full items-center justify-center rounded-[10px] border border-[#c5d1e1] bg-white text-[12.5px] font-semibold text-[#1c2e4a] hover:bg-[#f3f6fa] active:scale-[0.98] transition"
-                  >
-                    Lihat detail
-                  </Link>
-                </div>
-              </motion.div>
-            );
-          })}
-        </div>
+                  {/* Info & actions */}
+                  <div className="relative z-10 flex flex-1 flex-col justify-between min-w-0 py-[2px]">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`text-[11px] font-semibold leading-[16px] tracking-[0.08em] transition-colors ${
+                            isSelected ? "text-[#1c2e4a]" : "text-[#4d617d]"
+                          }`}
+                        >
+                          {candidate.label}
+                        </span>
+
+                        {/* Radio indicator with gliding layoutId dot */}
+                        <span
+                          aria-hidden="true"
+                          className={`relative flex size-[20px] shrink-0 items-center justify-center rounded-full border-[1.8px] transition-colors ${
+                            isSelected
+                              ? "border-[#1c2e4a]"
+                              : "border-[#94a3b8]/70"
+                          }`}
+                        >
+                          {isSelected && (
+                            <motion.span
+                              layoutId="voting-radio-dot"
+                              transition={{
+                                type: "spring",
+                                stiffness: 520,
+                                damping: 28,
+                              }}
+                              className="size-[10px] rounded-full bg-[#1c2e4a]"
+                            />
+                          )}
+                        </span>
+                      </div>
+
+                      <h2 className="mt-[4px] text-[16px] font-bold leading-[1.3] tracking-[-0.01em] text-[#17253a]">
+                        {candidate.shortName}
+                      </h2>
+
+                      <p className="mt-[4px] text-[12.5px] font-normal leading-[1.4] text-[#41516a] line-clamp-3">
+                        {candidate.tagline}
+                      </p>
+                    </div>
+
+                    <Link
+                      href={`/detail/${candidate.id}`}
+                      onClick={(e) => e.stopPropagation()}
+                      className="mt-[10px] flex h-[38px] w-full items-center justify-center rounded-[10px] border border-[#c5d1e1] bg-white text-[12.5px] font-semibold text-[#1c2e4a] hover:bg-[#f3f6fa] active:scale-[0.98] transition"
+                    >
+                      Lihat detail
+                    </Link>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Sticky Submit Footer with Rolling Number */}
@@ -223,7 +304,10 @@ function VotingContent() {
           disabled={!selectedCandidate}
           whileTap={selectedCandidate ? { scale: 0.98 } : undefined}
           transition={{ type: "spring", stiffness: 500, damping: 26 }}
-          onClick={() => setShowConfirm(true)}
+          onClick={() => {
+            setSubmitError("");
+            setShowConfirm(true);
+          }}
           className={`flex h-[54px] w-full items-center justify-center gap-[6px] rounded-[16px] text-[15px] font-bold leading-[22px] transition-colors duration-200 ${
             selectedCandidate
               ? "btn-shimmer bg-[#1c2e4a] text-white shadow-[0px_8px_20px_0px_rgba(28,46,74,0.26)] cursor-pointer hover:bg-[#16253c]"
@@ -325,6 +409,15 @@ function VotingContent() {
                   {selectedCandidate.shortName}
                 </span>
               </div>
+
+              {submitError && (
+                <p
+                  role="alert"
+                  className="mt-[12px] text-center text-[12px] font-medium leading-[1.45] text-red-600"
+                >
+                  {submitError}
+                </p>
+              )}
 
               {/* Modal Buttons with Morph on Confirm */}
               <div className="mt-[22px] flex w-full items-center justify-center gap-[12px]">

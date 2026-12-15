@@ -1,36 +1,31 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OSIS Voting — Frontend
 
-## Getting Started
+Next.js frontend untuk alur voting siswa (input token, panduan, daftar/detail paslon, voting, dan layar status). Semua data diambil dari backend Go melalui proxy same-origin Next.js.
 
-First, run the development server:
+## Menjalankan
+
+1. Jalankan backend di `http://127.0.0.1:8080` (lihat [`../backend/README.md`](../backend/README.md)).
+2. Install dependency dan jalankan dev server:
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka `http://localhost:3000` (atau port lain yang dipilih Next.js jika 3000 terpakai).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Konfigurasi API
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`next.config.ts` me-rewrite request same-origin berikut ke backend:
 
-## Learn More
+- `/api/:path*` → `${BACKEND_URL}/api/:path*`
+- `/uploads/:path*` → `${BACKEND_URL}/uploads/:path*`
 
-To learn more about Next.js, take a look at the following resources:
+`BACKEND_URL` default `http://127.0.0.1:8080`. Karena browser hanya bicara dengan origin frontend, cookie `HttpOnly` (`ballot_session`, Path `/api/ballot`) dan CSRF (`X-CSRF-Token`) bekerja tanpa perlu CORS tambahan. Untuk mengarah ke backend lain, set environment variable `BACKEND_URL` sebelum `npm run dev`/`npm run build`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Alur yang terintegrasi
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `POST /api/ballot/session` — redeem token 6 karakter (case-insensitive); `token_used` diarahkan ke `/status/already-voted`.
+- `GET /api/ballot/paslon` — daftar paslon untuk `/home`, `/detail/[id]`, dan `/voting`; `already_voted` diarahkan ke `/status/already-voted`, sesi kosong/kedaluwarsa dikembalikan ke `/`.
+- `GET /api/ballot/session` — mengambil CSRF token sebelum vote dan timestamp `voted_at` untuk layar sukses.
+- `POST /api/ballot/vote` — mengirim suara dengan header `X-CSRF-Token`; sukses/`already_voted` menuju `/status/success`, kegagalan server menuju `/status/failed`.

@@ -5,10 +5,11 @@ import Link from "next/link";
 import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import MobileShell from "@/components/MobileShell";
 import DetailView from "@/components/DetailView";
-import { CANDIDATES } from "@/data/candidates";
+import { useBallotCandidates } from "@/lib/useBallotCandidates";
 
 export default function HomePage() {
   const [activeDetailId, setActiveDetailId] = useState<string | null>(null);
+  const { candidates, error, reload } = useBallotCandidates();
 
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 360], [0, 48]);
@@ -191,87 +192,131 @@ export default function HomePage() {
             </p>
           </motion.div>
 
-          {/* Candidate List — exact Figma crops + distortion-free expand */}
-          <div className="mt-[20px] flex flex-col gap-[16px]">
-            {CANDIDATES.map((candidate, idx) => (
-              <motion.button
-                key={candidate.id}
+          {/* Candidate List — loaded from ballot session */}
+          {error ? (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-[20px] rounded-[16px] border border-red-200 bg-red-50/60 px-[16px] py-[18px] text-center"
+            >
+              <p className="text-[13px] font-medium leading-[1.5] text-red-700">
+                {error}
+              </p>
+              <button
                 type="button"
-                onClick={() => openDetail(candidate.id)}
-                initial={{ opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                whileHover={{ y: -3 }}
-                whileTap={{ scale: 0.98 }}
-                transition={{
-                  type: "spring",
-                  stiffness: 380,
-                  damping: 28,
-                  delay: 0.14 + idx * 0.04,
-                }}
-                className="group flex h-[176px] w-full overflow-hidden rounded-[16px] border border-[#1c2e4a]/8 bg-white text-left shadow-[0px_6px_18px_0px_rgba(28,46,74,0.07)] hover:border-[#1c2e4a]/25 hover:shadow-[0px_12px_28px_0px_rgba(28,46,74,0.13)] cursor-pointer transition-shadow duration-200"
+                onClick={reload}
+                className="mt-[12px] h-[40px] rounded-[10px] bg-[#1c2e4a] px-[18px] text-[13px] font-semibold text-white hover:bg-[#16253c] transition-colors cursor-pointer"
               >
-                <div className="relative h-full w-[176px] shrink-0 overflow-hidden bg-[#f3f6fa]">
-                  <img
-                    src={candidate.photo}
-                    alt={candidate.shortName}
-                    className={`absolute max-w-none pointer-events-none select-none transition-transform duration-500 ease-out group-hover:scale-[1.05] ${candidate.homeImgClass}`}
-                  />
-                </div>
-
-                <div className="flex flex-1 flex-col justify-between px-[16px] py-[14px] min-w-0">
-                  <div>
-                    <span className="inline-block text-[11px] font-semibold tracking-[0.08em] text-[#4d617d]">
-                      {candidate.label}
-                    </span>
-                    <h3 className="mt-[2px] text-[16px] font-bold leading-[1.25] tracking-[-0.01em] text-[#17253a]">
-                      {candidate.shortName}
-                    </h3>
-                    <p className="mt-[6px] text-[12px] font-normal leading-[1.4] text-[#41516a] line-clamp-3">
-                      {candidate.tagline}
-                    </p>
+                Coba Lagi
+              </button>
+            </motion.div>
+          ) : !candidates ? (
+            <div className="mt-[20px] flex flex-col gap-[16px]" aria-busy="true">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-[176px] w-full animate-pulse rounded-[16px] border border-[#1c2e4a]/8 bg-[#f4f7fb]"
+                />
+              ))}
+            </div>
+          ) : candidates.length === 0 ? (
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mt-[20px] rounded-[16px] border border-[#1c2e4a]/10 bg-[#f4f7fb] px-[16px] py-[20px] text-center text-[13px] font-medium text-[#4d617d]"
+            >
+              Belum ada pasangan calon yang terdaftar.
+            </motion.div>
+          ) : (
+            <div className="mt-[20px] flex flex-col gap-[16px]">
+              {candidates.map((candidate, idx) => (
+                <motion.button
+                  key={candidate.id}
+                  type="button"
+                  onClick={() => openDetail(candidate.id)}
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.98 }}
+                  transition={{
+                    type: "spring",
+                    stiffness: 380,
+                    damping: 28,
+                    delay: 0.14 + idx * 0.04,
+                  }}
+                  className="group flex h-[176px] w-full overflow-hidden rounded-[16px] border border-[#1c2e4a]/8 bg-white text-left shadow-[0px_6px_18px_0px_rgba(28,46,74,0.07)] hover:border-[#1c2e4a]/25 hover:shadow-[0px_12px_28px_0px_rgba(28,46,74,0.13)] cursor-pointer transition-shadow duration-200"
+                >
+                  <div className="relative h-full w-[176px] shrink-0 overflow-hidden bg-[#f3f6fa]">
+                    {candidate.photo ? (
+                      <img
+                        src={candidate.photo}
+                        alt={candidate.shortName}
+                        className="size-full object-cover object-center pointer-events-none select-none transition-transform duration-500 ease-out group-hover:scale-[1.05]"
+                      />
+                    ) : (
+                      <div className="flex size-full items-center justify-center px-[12px] text-center text-[12px] font-semibold text-[#4d617d]">
+                        {candidate.label}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="inline-flex items-center justify-end gap-[5px] text-[12px] font-semibold text-[#1c2e4a] group-hover:gap-[9px] transition-all duration-200">
-                    <span>Lihat detail</span>
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M5 12h14" />
-                      <path d="m12 5 7 7-7 7" />
-                    </svg>
+                  <div className="flex flex-1 flex-col justify-between px-[16px] py-[14px] min-w-0">
+                    <div>
+                      <span className="inline-block text-[11px] font-semibold tracking-[0.08em] text-[#4d617d]">
+                        {candidate.label}
+                      </span>
+                      <h3 className="mt-[2px] text-[16px] font-bold leading-[1.25] tracking-[-0.01em] text-[#17253a]">
+                        {candidate.shortName}
+                      </h3>
+                      <p className="mt-[6px] text-[12px] font-normal leading-[1.4] text-[#41516a] line-clamp-3">
+                        {candidate.tagline}
+                      </p>
+                    </div>
+
+                    <div className="inline-flex items-center justify-end gap-[5px] text-[12px] font-semibold text-[#1c2e4a] group-hover:gap-[9px] transition-all duration-200">
+                      <span>Lihat detail</span>
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                      </svg>
+                    </div>
                   </div>
-                </div>
-              </motion.button>
-            ))}
-          </div>
+                </motion.button>
+              ))}
+            </div>
+          )}
 
           {/* Direct CTA to Voting */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            whileTap={{ scale: 0.98 }}
-            transition={{
-              type: "spring",
-              stiffness: 380,
-              damping: 28,
-              delay: 0.28,
-            }}
-          >
-            <Link
-              href="/voting"
-              className="btn-shimmer mt-[24px] flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_8px_20px_0px_rgba(28,46,74,0.25)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] transition-colors"
+          {candidates && candidates.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileTap={{ scale: 0.98 }}
+              transition={{
+                type: "spring",
+                stiffness: 380,
+                damping: 28,
+                delay: 0.28,
+              }}
             >
-              Pilih Paslon Sekarang
-            </Link>
-          </motion.div>
+              <Link
+                href="/voting"
+                className="btn-shimmer mt-[24px] flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_8px_20px_0px_rgba(28,46,74,0.25)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] transition-colors"
+              >
+                Pilih Paslon Sekarang
+              </Link>
+            </motion.div>
+          )}
         </div>
         </motion.div>
       </MobileShell>
@@ -282,6 +327,7 @@ export default function HomePage() {
           <DetailView
             key="pushed-detail"
             initialId={activeDetailId}
+            candidates={candidates ?? undefined}
             onBack={closeDetail}
           />
         )}

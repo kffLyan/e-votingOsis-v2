@@ -1,10 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import MobileShell from "@/components/MobileShell";
 import BgCircles from "@/components/BgCircles";
+import { formatWIB, getBallotSession } from "@/lib/api";
 
 export type StatusType = "success" | "failed" | "already-voted";
 
@@ -23,9 +24,9 @@ const STATUS_CONFIG: Record<
   StatusType,
   {
     title: string;
-    timestamp?: string;
     subtitle: string;
     ctaLabel: string;
+    ctaHref: string;
     circleBg: string;
     haloClass: string;
     rippleClass: string;
@@ -33,20 +34,20 @@ const STATUS_CONFIG: Record<
 > = {
   success: {
     title: "Suara Anda Tercatat!",
-    timestamp: "2026-12-14 07:30:00 WIB",
     subtitle:
       "Terima kasih telah berpartisipasi dalam Pemilihan Ketua OSIS 2027/2028.",
     ctaLabel: "Selesai",
+    ctaHref: "/",
     circleBg: "bg-[#1ea34a]",
     haloClass: "ring-[10px] ring-emerald-500/12",
     rippleClass: "border-emerald-400/50",
   },
   failed: {
     title: "Gagal Mencatat Suara",
-    timestamp: "2026-12-14 07:30:00 WIB",
     subtitle:
       "Terjadi kendala saat menyimpan suara. Silakan coba lagi atau hubungi panitia MPK.",
     ctaLabel: "Coba Lagi",
+    ctaHref: "/home",
     circleBg: "bg-[#dc2626]",
     haloClass: "ring-[10px] ring-red-500/12",
     rippleClass: "border-red-400/40",
@@ -56,6 +57,7 @@ const STATUS_CONFIG: Record<
     subtitle:
       "Anda sudah memberikan suara sebelumnya. Setiap token hanya berlaku satu kali.",
     ctaLabel: "Kembali",
+    ctaHref: "/",
     circleBg: "bg-[#d97706]",
     haloClass: "ring-[10px] ring-amber-500/14",
     rippleClass: "border-amber-400/40",
@@ -64,6 +66,25 @@ const STATUS_CONFIG: Record<
 
 export default function StatusClient({ type }: { type: StatusType }) {
   const config = STATUS_CONFIG[type];
+  const [votedAt, setVotedAt] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (type !== "success") return;
+    let cancelled = false;
+    getBallotSession()
+      .then((session) => {
+        if (cancelled || session.status !== "voted") return;
+        setVotedAt(formatWIB(session.voted_at));
+      })
+      .catch(() => {
+        // Session may be absent on a direct visit; keep the badge hidden.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [type]);
+
+  const timestamp = type === "success" ? votedAt : null;
 
   return (
     <MobileShell className="bg-[#f3f6fa] flex items-center justify-center px-[24px] py-[40px]">
@@ -239,7 +260,7 @@ export default function StatusClient({ type }: { type: StatusType }) {
           {config.title}
         </motion.h1>
 
-        {config.timestamp && (
+        {timestamp && (
           <motion.p
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -251,7 +272,7 @@ export default function StatusClient({ type }: { type: StatusType }) {
             }}
             className="relative z-10 mt-[10px] inline-block rounded-full bg-[#f4f7fb] px-[14px] py-[4px] text-[13px] font-semibold text-[#1c2e4a]"
           >
-            {config.timestamp}
+            {timestamp}
           </motion.p>
         )}
 
@@ -283,7 +304,7 @@ export default function StatusClient({ type }: { type: StatusType }) {
           className="relative z-10 mt-[28px] w-full max-w-[294px]"
         >
           <Link
-            href="/"
+            href={config.ctaHref}
             className="btn-shimmer flex h-[48px] w-full items-center justify-center rounded-[14px] bg-[#1c2e4a] shadow-[0px_6px_16px_0px_rgba(28,46,74,0.22)] text-[15px] font-semibold leading-normal text-white hover:bg-[#16253c] transition-colors"
           >
             {config.ctaLabel}
