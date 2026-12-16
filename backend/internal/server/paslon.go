@@ -27,7 +27,7 @@ import (
 const (
 	maxPhotoBytes   = 2 << 20
 	maxPhotoDim     = 4096
-	paslonColumns   = `id, nomor_urut, nama_ketua, nama_wakil, tagline, visi, misi, program_kerja, foto_path, created_at, updated_at`
+	paslonColumns   = `id, nomor_urut, nama_ketua, nama_wakil, ketua_kelas, wakil_kelas, tagline, visi, misi, program_kerja, foto_path, status_publikasi, created_at, updated_at`
 	uploadURLPrefix = "/uploads/"
 )
 
@@ -42,31 +42,45 @@ type programItem struct {
 }
 
 type paslonInput struct {
-	NomorUrut    int           `json:"nomor_urut"`
-	NamaKetua    string        `json:"nama_ketua"`
-	NamaWakil    string        `json:"nama_wakil"`
-	Tagline      string        `json:"tagline"`
-	Visi         string        `json:"visi"`
-	Misi         []string      `json:"misi"`
-	ProgramKerja []programItem `json:"program_kerja"`
+	NomorUrut       int           `json:"nomor_urut"`
+	NamaKetua       string        `json:"nama_ketua"`
+	NamaWakil       string        `json:"nama_wakil"`
+	KetuaKelas      *string       `json:"ketua_kelas"`
+	WakilKelas      *string       `json:"wakil_kelas"`
+	StatusPublikasi *string       `json:"status_publikasi"`
+	Tagline         string        `json:"tagline"`
+	Visi            string        `json:"visi"`
+	Misi            []string      `json:"misi"`
+	ProgramKerja    []programItem `json:"program_kerja"`
 }
 
 type paslonResponse struct {
-	ID           uint64        `json:"id"`
-	NomorUrut    uint8         `json:"nomor_urut"`
-	NamaKetua    string        `json:"nama_ketua"`
-	NamaWakil    string        `json:"nama_wakil"`
-	Tagline      string        `json:"tagline"`
-	Visi         string        `json:"visi"`
-	Misi         []string      `json:"misi"`
-	ProgramKerja []programItem `json:"program_kerja"`
-	FotoURL      string        `json:"foto_url"`
-	CreatedAt    time.Time     `json:"created_at"`
-	UpdatedAt    time.Time     `json:"updated_at"`
+	ID              uint64        `json:"id"`
+	NomorUrut       uint8         `json:"nomor_urut"`
+	NamaKetua       string        `json:"nama_ketua"`
+	NamaWakil       string        `json:"nama_wakil"`
+	KetuaKelas      string        `json:"ketua_kelas"`
+	WakilKelas      string        `json:"wakil_kelas"`
+	Tagline         string        `json:"tagline"`
+	Visi            string        `json:"visi"`
+	Misi            []string      `json:"misi"`
+	ProgramKerja    []programItem `json:"program_kerja"`
+	FotoURL         string        `json:"foto_url"`
+	StatusPublikasi string        `json:"status_publikasi"`
+	Kelengkapan     string        `json:"kelengkapan"`
+	CreatedAt       time.Time     `json:"created_at"`
+	UpdatedAt       time.Time     `json:"updated_at"`
 }
 
 type rowScanner interface {
 	Scan(dest ...any) error
+}
+
+func paslonKelengkapan(visi string, misi []string, fotoPath, ketuaKelas, wakilKelas string) string {
+	if strings.TrimSpace(visi) != "" && len(misi) > 0 && fotoPath != "" && ketuaKelas != "" && wakilKelas != "" {
+		return "Lengkap"
+	}
+	return "Belum Lengkap"
 }
 
 func scanPaslon(sc rowScanner) (paslonResponse, error) {
@@ -76,8 +90,8 @@ func scanPaslon(sc rowScanner) (paslonResponse, error) {
 		programRaw []byte
 		fotoPath   string
 	)
-	if err := sc.Scan(&p.ID, &p.NomorUrut, &p.NamaKetua, &p.NamaWakil, &p.Tagline, &p.Visi,
-		&misiRaw, &programRaw, &fotoPath, &p.CreatedAt, &p.UpdatedAt); err != nil {
+	if err := sc.Scan(&p.ID, &p.NomorUrut, &p.NamaKetua, &p.NamaWakil, &p.KetuaKelas, &p.WakilKelas,
+		&p.Tagline, &p.Visi, &misiRaw, &programRaw, &fotoPath, &p.StatusPublikasi, &p.CreatedAt, &p.UpdatedAt); err != nil {
 		return p, err
 	}
 	if err := json.Unmarshal(misiRaw, &p.Misi); err != nil {
@@ -95,11 +109,20 @@ func scanPaslon(sc rowScanner) (paslonResponse, error) {
 	if fotoPath != "" {
 		p.FotoURL = uploadURLPrefix + fotoPath
 	}
+	p.Kelengkapan = paslonKelengkapan(p.Visi, p.Misi, fotoPath, p.KetuaKelas, p.WakilKelas)
 	return p, nil
 }
 
 func (s *Server) listPaslon(ctx context.Context) ([]paslonResponse, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+paslonColumns+` FROM paslon ORDER BY nomor_urut ASC, id ASC`)
+	return s.queryPaslonList(ctx, `SELECT `+paslonColumns+` FROM paslon ORDER BY nomor_urut ASC, id ASC`)
+}
+
+func (s *Server) listPublishedPaslon(ctx context.Context) ([]paslonResponse, error) {
+	return s.queryPaslonList(ctx, `SELECT `+paslonColumns+` FROM paslon WHERE status_publikasi = 'published' ORDER BY nomor_urut ASC, id ASC`)
+}
+
+func (s *Server) queryPaslonList(ctx context.Context, query string) ([]paslonResponse, error) {
+	rows, err := s.db.QueryContext(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -122,11 +145,41 @@ func (s *Server) getPaslon(ctx context.Context, id uint64) (paslonResponse, erro
 	return scanPaslon(s.db.QueryRowContext(ctx, `SELECT `+paslonColumns+` FROM paslon WHERE id = ?`, id))
 }
 
+func (s *Server) getPublishedPaslon(ctx context.Context, id uint64) (paslonResponse, error) {
+	return scanPaslon(s.db.QueryRowContext(ctx,
+		`SELECT `+paslonColumns+` FROM paslon WHERE id = ? AND status_publikasi = 'published'`, id))
+}
+
 func (in *paslonInput) normalizeAndValidate() error {
 	in.NamaKetua = strings.TrimSpace(in.NamaKetua)
 	in.NamaWakil = strings.TrimSpace(in.NamaWakil)
 	in.Tagline = strings.TrimSpace(in.Tagline)
 	in.Visi = strings.TrimSpace(in.Visi)
+
+	if in.KetuaKelas != nil {
+		v := strings.TrimSpace(*in.KetuaKelas)
+		if utf8.RuneCountInString(v) > 128 {
+			return errors.New("Kelas ketua maksimal 128 karakter.")
+		}
+		in.KetuaKelas = &v
+	}
+	if in.WakilKelas != nil {
+		v := strings.TrimSpace(*in.WakilKelas)
+		if utf8.RuneCountInString(v) > 128 {
+			return errors.New("Kelas wakil maksimal 128 karakter.")
+		}
+		in.WakilKelas = &v
+	}
+	if in.StatusPublikasi == nil || strings.TrimSpace(*in.StatusPublikasi) == "" {
+		def := "published"
+		in.StatusPublikasi = &def
+	} else {
+		v := strings.ToLower(strings.TrimSpace(*in.StatusPublikasi))
+		if v != "published" && v != "draft" {
+			return errors.New("Status publikasi harus 'published' atau 'draft'.")
+		}
+		in.StatusPublikasi = &v
+	}
 
 	if in.NomorUrut < 1 || in.NomorUrut > 99 {
 		return errors.New("Nomor urut paslon harus antara 1 dan 99.")
@@ -190,18 +243,42 @@ func (in paslonInput) programJSON() ([]byte, error) {
 	return json.Marshal(in.ProgramKerja)
 }
 
+func (in paslonInput) ketuaKelas() string {
+	if in.KetuaKelas == nil {
+		return ""
+	}
+	return *in.KetuaKelas
+}
+
+func (in paslonInput) wakilKelas() string {
+	if in.WakilKelas == nil {
+		return ""
+	}
+	return *in.WakilKelas
+}
+
+func (in paslonInput) statusPublikasi() string {
+	if in.StatusPublikasi == nil || *in.StatusPublikasi == "" {
+		return "published"
+	}
+	return *in.StatusPublikasi
+}
+
 func paslonFromInput(id uint64, in paslonInput, fotoPath string, created, updated time.Time) paslonResponse {
 	resp := paslonResponse{
-		ID:           id,
-		NomorUrut:    uint8(in.NomorUrut),
-		NamaKetua:    in.NamaKetua,
-		NamaWakil:    in.NamaWakil,
-		Tagline:      in.Tagline,
-		Visi:         in.Visi,
-		Misi:         in.Misi,
-		ProgramKerja: in.ProgramKerja,
-		CreatedAt:    created,
-		UpdatedAt:    updated,
+		ID:              id,
+		NomorUrut:       uint8(in.NomorUrut),
+		NamaKetua:       in.NamaKetua,
+		NamaWakil:       in.NamaWakil,
+		KetuaKelas:      in.ketuaKelas(),
+		WakilKelas:      in.wakilKelas(),
+		Tagline:         in.Tagline,
+		Visi:            in.Visi,
+		Misi:            in.Misi,
+		ProgramKerja:    in.ProgramKerja,
+		StatusPublikasi: in.statusPublikasi(),
+		CreatedAt:       created,
+		UpdatedAt:       updated,
 	}
 	if fotoPath != "" {
 		resp.FotoURL = uploadURLPrefix + fotoPath
@@ -212,6 +289,7 @@ func paslonFromInput(id uint64, in paslonInput, fotoPath string, created, update
 	if resp.ProgramKerja == nil {
 		resp.ProgramKerja = []programItem{}
 	}
+	resp.Kelengkapan = paslonKelengkapan(resp.Visi, resp.Misi, fotoPath, resp.KetuaKelas, resp.WakilKelas)
 	return resp
 }
 
@@ -293,9 +371,10 @@ func (s *Server) handleAdminCreatePaslon(w http.ResponseWriter, r *http.Request)
 
 	now := s.now().UTC()
 	res, err := tx.ExecContext(ctx,
-		`INSERT INTO paslon (nomor_urut, nama_ketua, nama_wakil, tagline, visi, misi, program_kerja, foto_path, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, '', ?, ?)`,
-		in.NomorUrut, in.NamaKetua, in.NamaWakil, in.Tagline, in.Visi, string(misiJSON), string(programJSON), now, now,
+		`INSERT INTO paslon (nomor_urut, nama_ketua, nama_wakil, ketua_kelas, wakil_kelas, tagline, visi, misi, program_kerja, foto_path, status_publikasi, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)`,
+		in.NomorUrut, in.NamaKetua, in.NamaWakil, in.ketuaKelas(), in.wakilKelas(), in.Tagline, in.Visi,
+		string(misiJSON), string(programJSON), in.statusPublikasi(), now, now,
 	)
 	if isDuplicateKey(err) {
 		writeError(w, http.StatusConflict, "nomor_taken", "Nomor urut paslon sudah digunakan.")
@@ -389,9 +468,10 @@ func (s *Server) handleAdminUpdatePaslon(w http.ResponseWriter, r *http.Request)
 	now := s.now().UTC()
 	_, err = tx.ExecContext(ctx,
 		`UPDATE paslon
-		 SET nomor_urut = ?, nama_ketua = ?, nama_wakil = ?, tagline = ?, visi = ?, misi = ?, program_kerja = ?, updated_at = ?
+		 SET nomor_urut = ?, nama_ketua = ?, nama_wakil = ?, ketua_kelas = ?, wakil_kelas = ?, tagline = ?, visi = ?, misi = ?, program_kerja = ?, status_publikasi = ?, updated_at = ?
 		 WHERE id = ?`,
-		in.NomorUrut, in.NamaKetua, in.NamaWakil, in.Tagline, in.Visi, string(misiJSON), string(programJSON), now, id,
+		in.NomorUrut, in.NamaKetua, in.NamaWakil, in.ketuaKelas(), in.wakilKelas(), in.Tagline, in.Visi,
+		string(misiJSON), string(programJSON), in.statusPublikasi(), now, id,
 	)
 	if isDuplicateKey(err) {
 		writeError(w, http.StatusConflict, "nomor_taken", "Nomor urut paslon sudah digunakan.")
@@ -415,6 +495,58 @@ func (s *Server) handleAdminUpdatePaslon(w http.ResponseWriter, r *http.Request)
 	writeJSON(w, http.StatusOK, map[string]any{
 		"paslon": paslonFromInput(id, in, fotoPath, createdAt, now),
 	})
+}
+
+func (s *Server) handleAdminSetPaslonStatus(w http.ResponseWriter, r *http.Request) {
+	id, ok := parsePathID(r)
+	if !ok {
+		writeError(w, http.StatusNotFound, "not_found", "Paslon tidak ditemukan.")
+		return
+	}
+	var req struct {
+		StatusPublikasi string `json:"status_publikasi"`
+	}
+	if err := decodeJSON(w, r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", "Format request tidak valid.")
+		return
+	}
+	status := strings.ToLower(strings.TrimSpace(req.StatusPublikasi))
+	if status != "published" && status != "draft" {
+		writeError(w, http.StatusUnprocessableEntity, "validation_error", "Status publikasi harus 'published' atau 'draft'.")
+		return
+	}
+	ctx := r.Context()
+	now := s.now().UTC()
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE paslon SET status_publikasi = ?, updated_at = ? WHERE id = ?`, status, now, id)
+	if err != nil {
+		s.logError("update paslon status", err)
+		writeInternalError(w)
+		return
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		var exists uint64
+		err := s.db.QueryRowContext(ctx, `SELECT id FROM paslon WHERE id = ?`, id).Scan(&exists)
+		if errors.Is(err, sql.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "not_found", "Paslon tidak ditemukan.")
+			return
+		}
+		if err != nil {
+			s.logError("check paslon exists", err)
+			writeInternalError(w)
+			return
+		}
+	}
+	p, err := s.getPaslon(ctx, id)
+	if err != nil {
+		s.logError("load paslon after status update", err)
+		writeInternalError(w)
+		return
+	}
+	admin := adminFrom(r)
+	s.auditAdmin(ctx, admin.ID, "paslon_status_updated", map[string]any{"paslon_id": id, "status_publikasi": status}, s.clientIP(r))
+	s.publishDashboard()
+	writeJSON(w, http.StatusOK, map[string]any{"paslon": p})
 }
 
 func (s *Server) handleAdminDeletePaslon(w http.ResponseWriter, r *http.Request) {
@@ -593,6 +725,7 @@ func (s *Server) handleAdminUploadPaslonPhoto(w http.ResponseWriter, r *http.Req
 
 	admin := adminFrom(r)
 	s.auditAdmin(ctx, admin.ID, "paslon_photo_updated", map[string]any{"paslon_id": id}, s.clientIP(r))
+	s.publishDashboard()
 	p, err := s.getPaslon(ctx, id)
 	if err != nil {
 		s.logError("load paslon after photo update", err)

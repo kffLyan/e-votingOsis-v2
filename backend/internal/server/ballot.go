@@ -246,7 +246,7 @@ func (s *Server) handleBallotListPaslon(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusForbidden, "already_voted", "Anda sudah melakukan vote sebelumnya. Token tidak bisa dipakai lagi.")
 		return
 	}
-	list, err := s.listPaslon(r.Context())
+	list, err := s.listPublishedPaslon(r.Context())
 	if err != nil {
 		s.logError("list paslon for ballot", err)
 		writeInternalError(w)
@@ -265,7 +265,7 @@ func (s *Server) handleBallotGetPaslon(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "Paslon tidak ditemukan.")
 		return
 	}
-	p, err := s.getPaslon(r.Context(), id)
+	p, err := s.getPublishedPaslon(r.Context(), id)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "not_found", "Paslon tidak ditemukan.")
 		return
@@ -375,7 +375,7 @@ func (s *Server) handleBallotVote(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var paslonID uint64
-	err = tx.QueryRowContext(ctx, `SELECT id FROM paslon WHERE id = ?`, req.PaslonID).Scan(&paslonID)
+	err = tx.QueryRowContext(ctx, `SELECT id FROM paslon WHERE id = ? AND status_publikasi = 'published'`, req.PaslonID).Scan(&paslonID)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusUnprocessableEntity, "invalid_paslon", "Paslon tidak ditemukan.")
 		return

@@ -15,6 +15,8 @@ const (
 
 type tokenBatchStat struct {
 	ID        uint64    `json:"id"`
+	KelasID   *uint64   `json:"kelas_id"`
+	KelasNama string    `json:"kelas_nama"`
 	Quantity  int       `json:"quantity"`
 	CreatedAt time.Time `json:"created_at"`
 	Unused    int64     `json:"unused"`
@@ -23,9 +25,18 @@ type tokenBatchStat struct {
 	Revoked   int64     `json:"revoked"`
 }
 
+func encryptStoredToken(pepper []byte, token string) ([]byte, error) {
+	return security.EncryptTokenForStorage(pepper, token)
+}
+
+func decryptStoredToken(pepper []byte, ciphertext []byte) (string, error) {
+	return security.DecryptTokenFromStorage(pepper, ciphertext)
+}
+
 func (s *Server) handleAdminGenerateTokens(w http.ResponseWriter, r *http.Request) {
 	var req struct {
-		Count int `json:"count"`
+		Count   int     `json:"count"`
+		KelasID *uint64 `json:"kelas_id"`
 	}
 	if err := decodeJSON(w, r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", "Format request tidak valid.")
@@ -33,6 +44,10 @@ func (s *Server) handleAdminGenerateTokens(w http.ResponseWriter, r *http.Reques
 	}
 	if req.Count < 1 || req.Count > maxTokensPerBatch {
 		writeError(w, http.StatusUnprocessableEntity, "validation_error", "Jumlah token harus antara 1 dan 500.")
+		return
+	}
+	if req.KelasID != nil && *req.KelasID == 0 {
+		writeError(w, http.StatusUnprocessableEntity, "validation_error", "Kelas tidak valid.")
 		return
 	}
 
@@ -56,10 +71,24 @@ func (s *Server) handleAdminGenerateTokens(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
+	if req.KelasID != nil {
+		var kelasID uint64
+		err := tx.QueryRowContext(ctx, `SELECT id FROM kelas WHERE id = ? FOR UPDATE`, *req.KelasID).Scan(&kelasID)
+		if errors.Is(err, sql.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "not_found", "Kelas tidak ditemukan.")
+			return
+		}
+		if err != nil {
+			s.logError("lock kelas for token generation", err)
+			writeInternalError(w)
+			return
+		}
+	}
+
 	now := s.now().UTC()
 	res, err := tx.ExecContext(ctx,
-		`INSERT INTO token_batches (created_by, quantity, created_at) VALUES (?, ?, ?)`,
-		adminFrom(r).ID, req.Count, now,
+		`INSERT INTO token_batches (created_by, kelas_id, quantity, created_at) VALUES (?, ?, ?, ?)`,
+		adminFrom(r).ID, req.KelasID, req.Count, now,
 	)
 	if err != nil {
 		s.logError("insert token batch", err)
@@ -84,9 +113,15 @@ func (s *Server) handleAdminGenerateTokens(w http.ResponseWriter, r *http.Reques
 				return
 			}
 			hash := security.HashToken(s.cfg.TokenPepper, token)
+			ciphertext, err := encryptStoredToken(s.cfg.TokenPepper, token)
+			if err != nil {
+				s.logError("encrypt generated token", err)
+				writeInternalError(w)
+				return
+			}
 			_, err = tx.ExecContext(ctx,
-				`INSERT INTO tokens (batch_id, token_hash, status, created_at) VALUES (?, ?, 'unused', ?)`,
-				batchID, hash, now,
+				`INSERT INTO tokens (batch_id, token_hash, token_ciphertext, status, created_at) VALUES (?, ?, ?, 'unused', ?)`,
+				batchID, hash, ciphertext, now,
 			)
 			if err == nil {
 				plaintextTokens = append(plaintextTokens, token)
@@ -113,13 +148,16 @@ func (s *Server) handleAdminGenerateTokens(w http.ResponseWriter, r *http.Reques
 	}
 
 	admin := adminFrom(r)
-	s.auditAdmin(ctx, admin.ID, "tokens_generated", map[string]any{"batch_id": batchID, "quantity": req.Count}, s.clientIP(r))
+	s.auditAdmin(ctx, admin.ID, "tokens_generated", map[string]any{
+		"batch_id": batchID, "quantity": req.Count, "kelas_id": req.KelasID,
+	}, s.clientIP(r))
 	s.publishDashboard()
 
 	writeJSON(w, http.StatusCreated, map[string]any{
 		"batch": map[string]any{
 			"id":         batchID,
 			"quantity":   req.Count,
+			"kelas_id":   req.KelasID,
 			"created_at": now,
 		},
 		"tokens": plaintextTokens,
@@ -128,14 +166,15 @@ func (s *Server) handleAdminGenerateTokens(w http.ResponseWriter, r *http.Reques
 
 func (s *Server) handleAdminListTokenBatches(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.db.QueryContext(r.Context(),
-		`SELECT b.id, b.quantity, b.created_at,
+		`SELECT b.id, b.kelas_id, COALESCE(k.nama, ''), b.quantity, b.created_at,
 		        COALESCE(SUM(CASE WHEN t.status = 'unused' THEN 1 ELSE 0 END), 0),
 		        COALESCE(SUM(CASE WHEN t.status = 'in_use' THEN 1 ELSE 0 END), 0),
 		        COALESCE(SUM(CASE WHEN t.status = 'used' THEN 1 ELSE 0 END), 0),
 		        COALESCE(SUM(CASE WHEN t.status = 'revoked' THEN 1 ELSE 0 END), 0)
 		 FROM token_batches b
+		 LEFT JOIN kelas k ON k.id = b.kelas_id
 		 LEFT JOIN tokens t ON t.batch_id = b.id
-		 GROUP BY b.id, b.quantity, b.created_at
+		 GROUP BY b.id, b.kelas_id, k.nama, b.quantity, b.created_at
 		 ORDER BY b.id DESC
 		 LIMIT 100`)
 	if err != nil {
@@ -147,11 +186,18 @@ func (s *Server) handleAdminListTokenBatches(w http.ResponseWriter, r *http.Requ
 
 	batches := make([]tokenBatchStat, 0)
 	for rows.Next() {
-		var b tokenBatchStat
-		if err := rows.Scan(&b.ID, &b.Quantity, &b.CreatedAt, &b.Unused, &b.InUse, &b.Used, &b.Revoked); err != nil {
+		var (
+			b       tokenBatchStat
+			kelasID sql.NullInt64
+		)
+		if err := rows.Scan(&b.ID, &kelasID, &b.KelasNama, &b.Quantity, &b.CreatedAt, &b.Unused, &b.InUse, &b.Used, &b.Revoked); err != nil {
 			s.logError("scan token batch", err)
 			writeInternalError(w)
 			return
+		}
+		if kelasID.Valid {
+			v := uint64(kelasID.Int64)
+			b.KelasID = &v
 		}
 		batches = append(batches, b)
 	}

@@ -74,6 +74,8 @@ Kode umum:
 | 409 | `already_voted` | Request vote diulang dengan session yang sudah vote |
 | 409 | `paslon_locked` | Paslon diubah setelah ada suara masuk atau pemilihan ditutup |
 | 409 | `nomor_taken` | Nomor urut paslon sudah dipakai |
+| 409 | `kelas_exists` | Nama kelas sudah terdaftar |
+| 409 | `kelas_has_votes` | Kelas tidak dapat dihapus karena sudah memiliki suara |
 | 409 | `invalid_state` | Buka/tutup pemilihan dari status yang tidak valid |
 | 409 | `election_closed` | Generate token setelah pemilihan ditutup |
 | 422 | `validation_error` | Input tidak lolos validasi |
@@ -93,6 +95,8 @@ Kode umum:
   "nomor_urut": 1,
   "nama_ketua": "Keenan Tsu Naami",
   "nama_wakil": "Nazmi Al-Omback",
+  "ketua_kelas": "XI RPL 1",
+  "wakil_kelas": "XI RPL 2",
   "tagline": "Tidak ada kiri tanpa kanan.",
   "visi": "Mewujudkan OSIS aktif dan inovatif.",
   "misi": ["Meningkatkan partisipasi siswa."],
@@ -100,12 +104,33 @@ Kode umum:
     { "title": "Student Voice", "points": ["Wadah aspirasi digital."] }
   ],
   "foto_url": "/uploads/paslon-1-7598348fea72c071.png",
+  "status_publikasi": "published",
+  "kelengkapan": "Lengkap",
   "created_at": "2026-12-15T11:49:52.035Z",
   "updated_at": "2026-12-15T11:49:52.035Z"
 }
 ```
 
-`foto_url` kosong (`""`) jika belum ada foto. URL relatif terhadap base URL API.
+`foto_url` kosong (`""`) jika belum ada foto. URL relatif terhadap base URL API. `status_publikasi`: `published` | `draft` (hanya paslon `published` yang tampil dan dapat dipilih siswa). `kelengkapan`: `Lengkap` jika `visi`, minimal 1 `misi`, `foto_url`, `ketua_kelas`, dan `wakil_kelas` terisi; selain itu `Belum Lengkap` (dihitung server pada setiap respons).
+
+### `Kelas`
+
+```json
+{
+  "id": 1,
+  "nama": "XI RPL 1",
+  "tingkat": "XI",
+  "total_token": 32,
+  "unused": 10,
+  "in_use": 1,
+  "used": 21,
+  "revoked": 0,
+  "created_at": "2026-12-15T11:49:52.035Z",
+  "updated_at": "2026-12-15T11:49:52.035Z"
+}
+```
+
+`tingkat`: `X` | `XI` | `XII` | `Guru`, dideteksi otomatis dari awal nama (fallback `Guru`). Statistik token dihitung dari seluruh batch milik kelas.
 
 ### `PaslonInput` (body create/update)
 
@@ -114,6 +139,9 @@ Kode umum:
   "nomor_urut": 1,
   "nama_ketua": "Keenan Tsu Naami",
   "nama_wakil": "Nazmi Al-Omback",
+  "ketua_kelas": "XI RPL 1",
+  "wakil_kelas": "XI RPL 2",
+  "status_publikasi": "published",
   "tagline": "Tidak ada kiri tanpa kanan.",
   "visi": "Mewujudkan OSIS aktif dan inovatif.",
   "misi": ["Meningkatkan partisipasi siswa."],
@@ -126,6 +154,8 @@ Kode umum:
 Aturan validasi:
 - `nomor_urut`: 1–99, unik.
 - `nama_ketua`, `nama_wakil`: wajib, maks 128 karakter.
+- `ketua_kelas`, `wakil_kelas`: opsional, maks 128 karakter. Nama kelas yang diubah lewat update kelas ikut diperbarui di paslon.
+- `status_publikasi`: opsional; default `published` bila kosong/tidak dikirim.
 - `tagline`: opsional, maks 255 karakter.
 - `visi`: wajib, maks 5000 karakter.
 - `misi`: 1–20 poin, tiap poin 1–500 karakter.
@@ -155,17 +185,38 @@ Aturan validasi:
       "nomor_urut": 1,
       "nama_ketua": "Keenan Tsu Naami",
       "nama_wakil": "Nazmi Al-Omback",
+      "foto_url": "/uploads/paslon-1-7598348fea72c071.png",
       "votes": 10,
       "percentage": 62.5
     }
   ],
   "total_votes": 16,
   "tokens": { "unused": 20, "in_use": 1, "used": 16, "revoked": 0, "total": 37 },
+  "total_voters": 37,
+  "voted_voters": 16,
+  "not_voted_voters": 21,
+  "participation_percentage": 43.24,
+  "total_paslon": 3,
+  "class_participation": [
+    {
+      "kelas_id": 1,
+      "nama": "XI RPL 1",
+      "tingkat": "XI",
+      "total_tokens": 32,
+      "voted": 21,
+      "percentage": 65.63
+    }
+  ],
   "generated_at": "2026-12-15T11:50:09.086Z"
 }
 ```
 
-`percentage` dibulatkan 2 desimal (0 jika total suara 0). `tokens.total` mencakup seluruh token yang pernah dibuat.
+- `percentage` (hasil paslon) dibulatkan 2 desimal (0 jika total suara 0).
+- `tokens.total` mencakup seluruh token yang pernah dibuat, termasuk `revoked`.
+- `total_voters` = token `unused + in_use + used` (token dicabut tidak dihitung sebagai DPT); `voted_voters` = token `used`; `not_voted_voters = total_voters - voted_voters`.
+- `participation_percentage` = `voted_voters / total_voters * 100` (2 desimal).
+- `class_participation` memuat seluruh kelas; `percentage` = token `used` kelas dibagi `total_tokens` kelas (2 desimal).
+- `results` memuat seluruh paslon terdaftar beserta jumlah suara; `total_paslon = len(results)`.
 
 ---
 
@@ -381,7 +432,9 @@ Error: `409 invalid_state`.
 
 ### Master data paslon
 
-Perubahan paslon (create/update/delete/upload foto) hanya diizinkan selama **belum ada suara yang masuk** dan pemilihan belum ditutup. Setelah vote pertama tercatat atau status `closed`, backend mengembalikan `409 paslon_locked`.
+Perubahan paslon (create/update/delete/upload foto) hanya diizinkan selama **belum ada suara yang masuk** dan pemilihan belum ditutup. Setelah vote pertama tercatat atau status `closed`, backend mengembalikan `409 paslon_locked`. Pengecualian: `POST /api/admin/paslon/{id}/status` tetap diizinkan kapan saja untuk mengatur publikasi.
+
+`GET /api/admin/paslon` mengembalikan seluruh paslon (baik `published` maupun `draft`).
 
 #### `GET /api/admin/paslon`
 
@@ -418,6 +471,70 @@ Sukses `200 { "deleted": true }`; file foto ikut dihapus. Error: `404 not_found`
 
 Error: `422 invalid_photo`, `409 paslon_locked`, `404 not_found`.
 
+#### `POST /api/admin/paslon/{id}/status`
+
+Mengganti status publikasi paslon tanpa mengubah field lain. Bisa dipanggil kapan saja (tidak terkena `paslon_locked`), misalnya untuk menyembunyikan paslon dari halaman pemilih.
+
+Body:
+
+```json
+{ "status_publikasi": "draft" }
+```
+
+`status_publikasi`: `published` | `draft`. Sukses `200 { "paslon": { ... } }`. Error: `404 not_found`, `422 validation_error`.
+
+### Master data kelas
+
+#### `GET /api/admin/kelas`
+
+```json
+{ "kelas": [ /* Kelas[] */ ] }
+```
+
+#### `POST /api/admin/kelas`
+
+Body: `{ "nama": "XII RPL 1" }` (wajib, maks 128 karakter; spasi berlebih dinormalisasi). `tingkat` dideteksi otomatis. Sukses `201`:
+
+```json
+{ "kelas": { /* Kelas */ } }
+```
+
+Error: `409 kelas_exists` (nama sudah terdaftar), `422 validation_error`.
+
+#### `PUT /api/admin/kelas/{id}`
+
+Body: `{ "nama": "XII RPL 2" }`. Mengubah nama dan `tingkat`; jika nama berubah, `ketua_kelas`/`wakil_kelas` pada paslon yang mereferensikan nama lama ikut diperbarui dalam transaksi yang sama. Sukses `200 { "kelas": { ... } }`. Error: `404 not_found`, `409 kelas_exists`, `422 validation_error`.
+
+#### `DELETE /api/admin/kelas/{id}`
+
+Menghapus kelas beserta seluruh batch dan tokennya, lalu mengosongkan referensi kelas di paslon. Ditolak jika kelas memiliki token berstatus `used` (artinya sudah ada suara pada kelas tersebut).
+
+Sukses `200 { "deleted": true }`. Error: `404 not_found`, `409 kelas_has_votes`.
+
+#### `GET /api/admin/kelas/{id}/tokens`
+
+Daftar token milik kelas (semua batch, urut `id` naik) dengan nomor urut tampilan dan PIN terdekripsi:
+
+```json
+{
+  "kelas_id": 1,
+  "kelas_nama": "XI RPL 1",
+  "tokens": [
+    {
+      "id": 12,
+      "nomor": 1,
+      "pin": "LVD4UY",
+      "status": "unused",
+      "used": false,
+      "created_at": "2026-12-15T11:50:06.548Z",
+      "used_at": null
+    }
+  ]
+}
+```
+
+`pin` bisa kosong (`""`) untuk token lama yang dibuat sebelum migrasi `token_ciphertext` ada. `nomor` adalah urutan tampilan (1-based), bukan nomor PIN. Error: `404 not_found`.
+
 ### Master data token
 
 #### `POST /api/admin/tokens/generate`
@@ -425,21 +542,25 @@ Error: `422 invalid_photo`, `409 paslon_locked`, `404 not_found`.
 Body:
 
 ```json
-{ "count": 30 }
+{ "count": 30, "kelas_id": 1 }
 ```
 
-`count` 1–500. Hanya bisa saat status pemilihan `draft` atau `open` (setelah `closed` → `409 election_closed`).
+- `count`: 1–500.
+- `kelas_id`: opsional; jika diisi harus kelas yang ada. Batch tanpa `kelas_id` (`null`/tidak dikirim) tetap didukung untuk kompatibilitas, tetapi UI admin selalu mengirim kelas.
+- Hanya bisa saat status pemilihan `draft` atau `open` (setelah `closed` → `409 election_closed`).
 
 Sukses `201`:
 
 ```json
 {
-  "batch": { "id": 1, "quantity": 30, "created_at": "2026-12-15T11:50:06.548Z" },
+  "batch": { "id": 1, "quantity": 30, "kelas_id": 1, "created_at": "2026-12-15T11:50:06.548Z" },
   "tokens": ["PJTNHC", "7FE4RD", "6XQL9V"]
 }
 ```
 
-> **Penting:** `tokens` adalah plaintext dan **hanya dikembalikan sekali di respons ini**. Database hanya menyimpan HMAC hash; plaintext tidak bisa diambil ulang. Frontend harus langsung menampilkan/mencetak daftar ini (format tampilan bisa `XXX-XXX`). Jika print gagal, revoke batch lalu generate batch baru.
+`tokens` berisi plaintext PIN untuk tampilan cepat saat respons. PIN juga disimpan terenkripsi (AES-256-GCM) di `tokens.token_ciphertext`, sehingga admin dapat melihat/mencetak ulang kredensial lewat `GET /api/admin/kelas/{id}/tokens`. Pencarian/validasi token saat redeem tetap memakai HMAC hash.
+
+Error: `404 not_found` (kelas), `409 election_closed`, `422 validation_error`.
 
 #### `GET /api/admin/token-batches`
 
@@ -448,6 +569,8 @@ Sukses `201`:
   "batches": [
     {
       "id": 1,
+      "kelas_id": 1,
+      "kelas_nama": "XI RPL 1",
       "quantity": 30,
       "created_at": "2026-12-15T11:50:06.548Z",
       "unused": 28,
@@ -459,7 +582,7 @@ Sukses `201`:
 }
 ```
 
-Maksimal 100 batch terbaru.
+`kelas_id` bisa `null` untuk batch lama tanpa kelas; `kelas_nama` kosong (`""`) untuk kasus tersebut. Maksimal 100 batch terbaru.
 
 #### `POST /api/admin/token-batches/{id}/revoke`
 
@@ -493,7 +616,7 @@ Error: `404 not_found`.
 }
 ```
 
-Action yang dicatat: `admin_login_success`, `admin_login_failed`, `admin_logout`, `paslon_created`, `paslon_updated`, `paslon_photo_updated`, `paslon_deleted`, `tokens_generated`, `token_batch_revoked`, `election_opened`, `election_closed`, `admin_created`, `admin_password_reset`.
+Action yang dicatat: `admin_login_success`, `admin_login_failed`, `admin_logout`, `paslon_created`, `paslon_updated`, `paslon_photo_updated`, `paslon_status_updated`, `paslon_deleted`, `kelas_created`, `kelas_updated`, `kelas_deleted`, `tokens_generated`, `token_batch_revoked`, `election_opened`, `election_closed`, `admin_created`, `admin_password_reset`.
 
 Log tidak pernah memuat password, token plaintext, cookie, atau pilihan suara siswa.
 

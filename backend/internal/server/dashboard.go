@@ -13,6 +13,7 @@ type electionResult struct {
 	NomorUrut  uint8   `json:"nomor_urut"`
 	NamaKetua  string  `json:"nama_ketua"`
 	NamaWakil  string  `json:"nama_wakil"`
+	FotoURL    string  `json:"foto_url"`
 	Votes      int64   `json:"votes"`
 	Percentage float64 `json:"percentage"`
 }
@@ -25,12 +26,27 @@ type tokenStats struct {
 	Total   int64 `json:"total"`
 }
 
+type classParticipationItem struct {
+	KelasID     uint64  `json:"kelas_id"`
+	Nama        string  `json:"nama"`
+	Tingkat     string  `json:"tingkat"`
+	TotalTokens int64   `json:"total_tokens"`
+	Voted       int64   `json:"voted"`
+	Percentage  float64 `json:"percentage"`
+}
+
 type dashboardPayload struct {
-	Election    electionInfo     `json:"election"`
-	Results     []electionResult `json:"results"`
-	TotalVotes  int64            `json:"total_votes"`
-	Tokens      tokenStats       `json:"tokens"`
-	GeneratedAt time.Time        `json:"generated_at"`
+	Election                electionInfo             `json:"election"`
+	Results                 []electionResult         `json:"results"`
+	TotalVotes              int64                    `json:"total_votes"`
+	Tokens                  tokenStats               `json:"tokens"`
+	TotalVoters             int64                    `json:"total_voters"`
+	VotedVoters             int64                    `json:"voted_voters"`
+	NotVotedVoters          int64                    `json:"not_voted_voters"`
+	ParticipationPercentage float64                  `json:"participation_percentage"`
+	TotalPaslon             int                      `json:"total_paslon"`
+	ClassParticipation      []classParticipationItem `json:"class_participation"`
+	GeneratedAt             time.Time                `json:"generated_at"`
 }
 
 func (s *Server) buildDashboard(ctx context.Context) (dashboardPayload, error) {
@@ -40,10 +56,10 @@ func (s *Server) buildDashboard(ctx context.Context) (dashboardPayload, error) {
 	}
 
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT p.id, p.nomor_urut, p.nama_ketua, p.nama_wakil, COUNT(v.id)
+		`SELECT p.id, p.nomor_urut, p.nama_ketua, p.nama_wakil, COALESCE(p.foto_path, ''), COUNT(v.id)
 		 FROM paslon p
 		 LEFT JOIN votes v ON v.paslon_id = p.id
-		 GROUP BY p.id, p.nomor_urut, p.nama_ketua, p.nama_wakil
+		 GROUP BY p.id, p.nomor_urut, p.nama_ketua, p.nama_wakil, p.foto_path
 		 ORDER BY p.nomor_urut ASC, p.id ASC`)
 	if err != nil {
 		return dashboardPayload{}, err
@@ -54,8 +70,12 @@ func (s *Server) buildDashboard(ctx context.Context) (dashboardPayload, error) {
 	var totalVotes int64
 	for rows.Next() {
 		var r electionResult
-		if err := rows.Scan(&r.PaslonID, &r.NomorUrut, &r.NamaKetua, &r.NamaWakil, &r.Votes); err != nil {
+		var fotoPath string
+		if err := rows.Scan(&r.PaslonID, &r.NomorUrut, &r.NamaKetua, &r.NamaWakil, &fotoPath, &r.Votes); err != nil {
 			return dashboardPayload{}, err
+		}
+		if fotoPath != "" {
+			r.FotoURL = uploadURLPrefix + fotoPath
 		}
 		totalVotes += r.Votes
 		results = append(results, r)
@@ -97,12 +117,54 @@ func (s *Server) buildDashboard(ctx context.Context) (dashboardPayload, error) {
 		return dashboardPayload{}, err
 	}
 
+	classRows, err := s.db.QueryContext(ctx, `SELECT k.id, k.nama, k.tingkat, COUNT(t.id),
+	        COALESCE(SUM(CASE WHEN t.status = 'used' THEN 1 ELSE 0 END), 0)
+	 FROM kelas k
+	 LEFT JOIN token_batches b ON b.kelas_id = k.id
+	 LEFT JOIN tokens t ON t.batch_id = b.id
+	 GROUP BY k.id, k.nama, k.tingkat
+	 ORDER BY k.nama ASC, k.id ASC`)
+	if err != nil {
+		return dashboardPayload{}, err
+	}
+	defer classRows.Close()
+	classParticipation := make([]classParticipationItem, 0)
+	for classRows.Next() {
+		var item classParticipationItem
+		if err := classRows.Scan(&item.KelasID, &item.Nama, &item.Tingkat, &item.TotalTokens, &item.Voted); err != nil {
+			return dashboardPayload{}, err
+		}
+		if item.TotalTokens > 0 {
+			item.Percentage = math.Round(float64(item.Voted)*10000/float64(item.TotalTokens)) / 100
+		}
+		classParticipation = append(classParticipation, item)
+	}
+	if err := classRows.Err(); err != nil {
+		return dashboardPayload{}, err
+	}
+
+	participatingTokens := stats.Unused + stats.InUse + stats.Used
+	notVoted := participatingTokens - stats.Used
+	if notVoted < 0 {
+		notVoted = 0
+	}
+	var participationPct float64
+	if participatingTokens > 0 {
+		participationPct = math.Round(float64(stats.Used)*10000/float64(participatingTokens)) / 100
+	}
+
 	return dashboardPayload{
-		Election:    election,
-		Results:     results,
-		TotalVotes:  totalVotes,
-		Tokens:      stats,
-		GeneratedAt: s.now().UTC(),
+		Election:                election,
+		Results:                 results,
+		TotalVotes:              totalVotes,
+		Tokens:                  stats,
+		TotalVoters:             participatingTokens,
+		VotedVoters:             stats.Used,
+		NotVotedVoters:          notVoted,
+		ParticipationPercentage: participationPct,
+		TotalPaslon:             len(results),
+		ClassParticipation:      classParticipation,
+		GeneratedAt:             s.now().UTC(),
 	}, nil
 }
 

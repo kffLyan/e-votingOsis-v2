@@ -205,3 +205,342 @@ export function formatWIB(iso: string): string | null {
   }
   return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second} WIB`;
 }
+
+// ---------------------------------------------------------------------------
+// Admin panel API
+// ---------------------------------------------------------------------------
+
+export interface AdminInfo {
+  id: number;
+  username: string;
+}
+
+export interface AdminAuthResponse {
+  admin: AdminInfo;
+  csrf_token: string;
+  expires_at: string;
+}
+
+export type AdminTingkat = "X" | "XI" | "XII" | "Guru";
+
+export interface AdminKelas {
+  id: number;
+  nama: string;
+  tingkat: AdminTingkat;
+  total_token: number;
+  unused: number;
+  in_use: number;
+  used: number;
+  revoked: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminKelasToken {
+  id: number;
+  nomor: number;
+  pin: string;
+  status: "unused" | "in_use" | "used" | "revoked";
+  used: boolean;
+  created_at: string;
+  used_at: string | null;
+}
+
+export interface AdminPaslon {
+  id: number;
+  nomor_urut: number;
+  nama_ketua: string;
+  nama_wakil: string;
+  ketua_kelas: string;
+  wakil_kelas: string;
+  tagline: string;
+  visi: string;
+  misi: string[];
+  program_kerja: ApiProgramItem[];
+  foto_url: string;
+  status_publikasi: "published" | "draft";
+  kelengkapan: "Lengkap" | "Belum Lengkap";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdminPaslonInput {
+  nomor_urut: number;
+  nama_ketua: string;
+  nama_wakil: string;
+  ketua_kelas: string;
+  wakil_kelas: string;
+  status_publikasi: "published" | "draft";
+  tagline: string;
+  visi: string;
+  misi: string[];
+  program_kerja: ApiProgramItem[];
+}
+
+export interface AdminElectionResult {
+  paslon_id: number;
+  nomor_urut: number;
+  nama_ketua: string;
+  nama_wakil: string;
+  foto_url: string;
+  votes: number;
+  percentage: number;
+}
+
+export interface AdminClassParticipation {
+  kelas_id: number;
+  nama: string;
+  tingkat: AdminTingkat;
+  total_tokens: number;
+  voted: number;
+  percentage: number;
+}
+
+export interface AdminDashboard {
+  election: {
+    title: string;
+    status: "draft" | "open" | "closed";
+    opened_at: string | null;
+    closed_at: string | null;
+  };
+  results: AdminElectionResult[];
+  total_votes: number;
+  tokens: {
+    unused: number;
+    in_use: number;
+    used: number;
+    revoked: number;
+    total: number;
+  };
+  total_voters: number;
+  voted_voters: number;
+  not_voted_voters: number;
+  participation_percentage: number;
+  total_paslon: number;
+  class_participation: AdminClassParticipation[];
+  generated_at: string;
+}
+
+interface AdminRequestOptions {
+  method?: string;
+  body?: unknown;
+  formData?: FormData;
+  csrfToken?: string;
+}
+
+async function adminRequest<T>(
+  path: string,
+  options: AdminRequestOptions = {}
+): Promise<T> {
+  let res: Response;
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    ...(options.csrfToken ? { "X-CSRF-Token": options.csrfToken } : {}),
+  };
+  let body: BodyInit | undefined;
+  if (options.formData) {
+    body = options.formData;
+  } else if (options.body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(options.body);
+  }
+
+  try {
+    res = await fetch(path, {
+      method: options.method ?? "GET",
+      credentials: "include",
+      cache: "no-store",
+      headers,
+      body,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      "network_error",
+      "Tidak dapat terhubung ke server. Periksa koneksi lalu coba lagi."
+    );
+  }
+
+  if (!res.ok) {
+    throw await toApiError(res);
+  }
+  try {
+    return (await res.json()) as T;
+  } catch {
+    throw new ApiError(
+      res.status,
+      "invalid_response",
+      "Respons server tidak valid."
+    );
+  }
+}
+
+export function adminLogin(
+  username: string,
+  password: string
+): Promise<AdminAuthResponse> {
+  return adminRequest<AdminAuthResponse>("/api/admin/auth/login", {
+    method: "POST",
+    body: { username, password },
+  });
+}
+
+export function adminMe(): Promise<AdminAuthResponse> {
+  return adminRequest<AdminAuthResponse>("/api/admin/auth/me");
+}
+
+export function adminLogout(csrfToken: string): Promise<{ status: string }> {
+  return adminRequest<{ status: string }>("/api/admin/auth/logout", {
+    method: "POST",
+    csrfToken,
+  });
+}
+
+export function adminGetDashboard(): Promise<AdminDashboard> {
+  return adminRequest<AdminDashboard>("/api/admin/dashboard");
+}
+
+export function adminListKelas(): Promise<{ kelas: AdminKelas[] }> {
+  return adminRequest<{ kelas: AdminKelas[] }>("/api/admin/kelas");
+}
+
+export function adminCreateKelas(
+  nama: string,
+  csrfToken: string
+): Promise<{ kelas: AdminKelas }> {
+  return adminRequest<{ kelas: AdminKelas }>("/api/admin/kelas", {
+    method: "POST",
+    body: { nama },
+    csrfToken,
+  });
+}
+
+export function adminUpdateKelas(
+  id: string,
+  nama: string,
+  csrfToken: string
+): Promise<{ kelas: AdminKelas }> {
+  return adminRequest<{ kelas: AdminKelas }>(`/api/admin/kelas/${id}`, {
+    method: "PUT",
+    body: { nama },
+    csrfToken,
+  });
+}
+
+export function adminDeleteKelas(
+  id: string,
+  csrfToken: string
+): Promise<{ deleted: boolean }> {
+  return adminRequest<{ deleted: boolean }>(`/api/admin/kelas/${id}`, {
+    method: "DELETE",
+    csrfToken,
+  });
+}
+
+export function adminGetKelasTokens(
+  id: string
+): Promise<{ kelas_id: number; kelas_nama: string; tokens: AdminKelasToken[] }> {
+  return adminRequest<{
+    kelas_id: number;
+    kelas_nama: string;
+    tokens: AdminKelasToken[];
+  }>(`/api/admin/kelas/${id}/tokens`);
+}
+
+export function adminGenerateTokens(
+  kelasId: string,
+  count: number,
+  csrfToken: string
+): Promise<{
+  batch: { id: number; quantity: number; kelas_id: number; created_at: string };
+  tokens: string[];
+}> {
+  return adminRequest("/api/admin/tokens/generate", {
+    method: "POST",
+    body: { count, kelas_id: Number(kelasId) },
+    csrfToken,
+  });
+}
+
+export function adminListPaslon(): Promise<{ paslon: AdminPaslon[] }> {
+  return adminRequest<{ paslon: AdminPaslon[] }>("/api/admin/paslon");
+}
+
+export function adminCreatePaslon(
+  input: AdminPaslonInput,
+  csrfToken: string
+): Promise<{ paslon: AdminPaslon }> {
+  return adminRequest<{ paslon: AdminPaslon }>("/api/admin/paslon", {
+    method: "POST",
+    body: input,
+    csrfToken,
+  });
+}
+
+export function adminUpdatePaslon(
+  id: string,
+  input: AdminPaslonInput,
+  csrfToken: string
+): Promise<{ paslon: AdminPaslon }> {
+  return adminRequest<{ paslon: AdminPaslon }>(`/api/admin/paslon/${id}`, {
+    method: "PUT",
+    body: input,
+    csrfToken,
+  });
+}
+
+export function adminSetPaslonStatus(
+  id: string,
+  status: "published" | "draft",
+  csrfToken: string
+): Promise<{ paslon: AdminPaslon }> {
+  return adminRequest<{ paslon: AdminPaslon }>(
+    `/api/admin/paslon/${id}/status`,
+    {
+      method: "POST",
+      body: { status_publikasi: status },
+      csrfToken,
+    }
+  );
+}
+
+export function adminUploadPaslonPhoto(
+  id: string,
+  photo: File,
+  csrfToken: string
+): Promise<{ paslon: AdminPaslon }> {
+  const formData = new FormData();
+  formData.append("photo", photo);
+  return adminRequest<{ paslon: AdminPaslon }>(
+    `/api/admin/paslon/${id}/photo`,
+    {
+      method: "POST",
+      formData,
+      csrfToken,
+    }
+  );
+}
+
+export function adminDeletePaslon(
+  id: string,
+  csrfToken: string
+): Promise<{ deleted: boolean }> {
+  return adminRequest<{ deleted: boolean }>(`/api/admin/paslon/${id}`, {
+    method: "DELETE",
+    csrfToken,
+  });
+}
+
+export function apiErrorMessage(
+  err: unknown,
+  fallback = "Terjadi kesalahan. Silakan coba lagi."
+): string {
+  if (err instanceof ApiError) {
+    if (err.status === 429 && err.retryAfterSeconds) {
+      return `${err.message} Coba lagi dalam ${err.retryAfterSeconds} detik.`;
+    }
+    if (err.message) return err.message;
+  }
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
