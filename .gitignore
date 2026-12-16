@@ -1,3 +1,6 @@
 # Local-only design assets (not part of the application repositories)
 /design/
 .DS_Store
+
+# Local deployment guide (not part of the repository)
+/DEPLOYMENT.md
