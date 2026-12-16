@@ -56,7 +56,7 @@ function VotingContent() {
 
   return (
     <MobileShell className="bg-[#f6f8fb] flex flex-col">
-      <div className="flex-1 px-[24px] pt-[42px] pb-[24px]">
+      <div className="mx-auto w-full max-w-[1120px] flex-1 px-[20px] sm:px-[24px] md:px-[32px] pt-[32px] sm:pt-[42px] pb-[24px]">
         {/* Back button */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -98,11 +98,11 @@ function VotingContent() {
           </p>
         </motion.div>
 
-        {/* Candidate Selection Cards — 40ms stagger + Layout Animation */}
+        {/* Candidate Selection Cards — row on mobile, 3-col grid on tablet/wide tablet */}
         <div
           role="radiogroup"
           aria-label="Pilih Pasangan Calon"
-          className="mt-[22px] flex flex-col gap-[14px]"
+          className="mt-[22px] grid grid-cols-1 md:grid-cols-3 gap-[14px] md:gap-[18px] lg:gap-[20px]"
         >
           {CANDIDATES.map((candidate, idx) => {
             const isSelected = selectedId === candidate.id;
@@ -129,7 +129,7 @@ function VotingContent() {
                     setSelectedId(candidate.id);
                   }
                 }}
-                className={`relative group flex items-stretch gap-[14px] rounded-[18px] p-[12px] cursor-pointer transition-colors duration-200 ${
+                className={`relative group flex flex-row md:flex-col items-stretch gap-[12px] sm:gap-[14px] rounded-[18px] p-[12px] md:p-[16px] cursor-pointer transition-colors duration-200 ${
                   isSelected
                     ? "bg-[#edf3fa] shadow-[0px_10px_24px_rgba(28,46,74,0.14)]"
                     : "bg-white border border-[#1c2e4a]/8 shadow-[0px_4px_12px_rgba(28,46,74,0.06)] hover:border-[#1c2e4a]/25"
@@ -150,7 +150,7 @@ function VotingContent() {
                 )}
 
                 {/* Photo */}
-                <div className="relative h-[154px] w-[166px] shrink-0 overflow-hidden rounded-[12px] bg-[#f3f6fa]">
+                <div className="relative h-[144px] sm:h-[154px] w-[124px] sm:w-[160px] md:h-auto md:w-full md:aspect-[4/3] shrink-0 overflow-hidden rounded-[12px] bg-[#f3f6fa]">
                   <img
                     src={candidate.photo}
                     alt={candidate.shortName}
@@ -217,28 +217,30 @@ function VotingContent() {
       </div>
 
       {/* Sticky Submit Footer with Rolling Number */}
-      <div className="sticky bottom-0 z-20 bg-[#f6f8fb]/95 border-t border-[#1c2e4a]/8 px-[24px] py-[16px]">
-        <motion.button
-          type="button"
-          disabled={!selectedCandidate}
-          whileTap={selectedCandidate ? { scale: 0.98 } : undefined}
-          transition={{ type: "spring", stiffness: 500, damping: 26 }}
-          onClick={() => setShowConfirm(true)}
-          className={`flex h-[54px] w-full items-center justify-center gap-[6px] rounded-[16px] text-[15px] font-bold leading-[22px] transition-colors duration-200 ${
-            selectedCandidate
-              ? "btn-shimmer bg-[#1c2e4a] text-white shadow-[0px_8px_20px_0px_rgba(28,46,74,0.26)] cursor-pointer hover:bg-[#16253c]"
-              : "bg-[#cbd5e1] text-[#64748b] cursor-not-allowed"
-          }`}
-        >
-          {selectedCandidate ? (
-            <>
-              <span>Kirim Suara — Paslon</span>
-              <RollingNumber value={selectedCandidate.number} />
-            </>
-          ) : (
-            <span>Pilih Paslon Terlebih Dahulu</span>
-          )}
-        </motion.button>
+      <div className="sticky bottom-0 z-20 bg-[#f6f8fb]/95 border-t border-[#1c2e4a]/8 px-[20px] sm:px-[24px] py-[16px]">
+        <div className="mx-auto w-full md:max-w-[440px]">
+          <motion.button
+            type="button"
+            disabled={!selectedCandidate}
+            whileTap={selectedCandidate ? { scale: 0.98 } : undefined}
+            transition={{ type: "spring", stiffness: 500, damping: 26 }}
+            onClick={() => setShowConfirm(true)}
+            className={`flex h-[54px] w-full items-center justify-center gap-[6px] rounded-[16px] text-[15px] font-bold leading-[22px] transition-colors duration-200 ${
+              selectedCandidate
+                ? "btn-shimmer bg-[#1c2e4a] text-white shadow-[0px_8px_20px_0px_rgba(28,46,74,0.26)] cursor-pointer hover:bg-[#16253c]"
+                : "bg-[#cbd5e1] text-[#64748b] cursor-not-allowed"
+            }`}
+          >
+            {selectedCandidate ? (
+              <>
+                <span>Kirim Suara — Paslon</span>
+                <RollingNumber value={selectedCandidate.number} />
+              </>
+            ) : (
+              <span>Pilih Paslon Terlebih Dahulu</span>
+            )}
+          </motion.button>
+        </div>
       </div>
 
       {/* Confirmation Modal — Enter 250ms, Exit 150ms (AnimatePresence) */}

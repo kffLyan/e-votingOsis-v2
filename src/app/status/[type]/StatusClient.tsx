@@ -66,7 +66,7 @@ export default function StatusClient({ type }: { type: StatusType }) {
   const config = STATUS_CONFIG[type];
 
   return (
-    <MobileShell className="bg-[#f3f6fa] flex items-center justify-center px-[24px] py-[40px]">
+    <MobileShell className="bg-[#f3f6fa] flex items-center justify-center px-[16px] sm:px-[24px] py-[32px] sm:py-[48px]">
       <BgCircles />
 
       <motion.section
@@ -77,7 +77,7 @@ export default function StatusClient({ type }: { type: StatusType }) {
           stiffness: 360,
           damping: 26,
         }}
-        className="relative z-10 w-full overflow-hidden rounded-[20px] bg-white px-[24px] pt-[44px] pb-[34px] shadow-[0px_12px_34px_0px_rgba(28,46,74,0.1)] flex flex-col items-center text-center"
+        className="relative z-10 w-full max-w-[440px] sm:max-w-[460px] overflow-hidden rounded-[20px] bg-white px-[20px] sm:px-[28px] pt-[40px] sm:pt-[44px] pb-[32px] sm:pb-[36px] shadow-[0px_12px_34px_0px_rgba(28,46,74,0.1)] flex flex-col items-center text-center"
       >
         {/* Minimalist celebration confetti on Success */}
         {type === "success" && (

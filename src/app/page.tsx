@@ -126,7 +126,7 @@ export default function LoginPage() {
               }
             : { type: "spring", stiffness: 420, damping: 28 }
         }
-        className={`relative flex-1 min-w-0 h-[62px] sm:h-[70px] rounded-[12px] border flex items-center justify-center transition-colors duration-200 ${
+        className={`relative flex-1 min-w-0 h-[56px] sm:h-[68px] rounded-[12px] border flex items-center justify-center transition-colors duration-200 ${
           error && !filled
             ? "border-red-400 bg-red-50/40"
             : isComplete
@@ -155,7 +155,7 @@ export default function LoginPage() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.6 }}
               transition={{ type: "spring", stiffness: 540, damping: 24 }}
-              className="pointer-events-none select-none text-[26px] sm:text-[32px] font-bold leading-none text-[#1c2e4a]"
+              className="pointer-events-none select-none text-[24px] sm:text-[32px] font-bold leading-none text-[#1c2e4a]"
             >
               {val}
             </motion.span>
@@ -174,7 +174,7 @@ export default function LoginPage() {
   };
 
   return (
-    <MobileShell className="bg-[#f3f6fa] flex items-center justify-center px-[20px] sm:px-[24px] py-[40px]">
+    <MobileShell className="bg-[#f3f6fa] flex items-center justify-center px-[16px] sm:px-[24px] py-[32px] sm:py-[48px]">
       <BgCircles />
 
       <motion.form
@@ -183,11 +183,11 @@ export default function LoginPage() {
         initial={{ opacity: 0, y: 20, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 360, damping: 28 }}
-        className="relative z-10 w-full bg-white rounded-[20px] shadow-[0px_12px_34px_0px_rgba(28,46,74,0.1)] px-[16px] sm:px-[20px] pt-[28px] pb-[30px] flex flex-col items-center"
+        className="relative z-10 w-full max-w-[440px] md:max-w-[460px] bg-white rounded-[20px] shadow-[0px_12px_34px_0px_rgba(28,46,74,0.1)] px-[16px] sm:px-[28px] pt-[28px] sm:pt-[34px] pb-[30px] sm:pb-[34px] flex flex-col items-center"
       >
-        {/* Key icon badge */}
+        {/* Ballot box icon badge (matches navy monochrome login theme) */}
         <motion.div
-          initial={{ scale: 0.7, opacity: 0 }}
+          initial={{ scale: 0.78, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{
             type: "spring",
@@ -200,8 +200,8 @@ export default function LoginPage() {
           }`}
         >
           <svg
-            width="30"
-            height="30"
+            width="28"
+            height="28"
             viewBox="0 0 24 24"
             fill="none"
             stroke={isComplete ? "#059669" : "#1c2e4a"}
@@ -211,7 +211,9 @@ export default function LoginPage() {
             aria-hidden="true"
             className="transition-colors duration-300"
           >
-            <path d="m21 2-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4" />
+            <path d="m9 12 2 2 4-4" />
+            <path d="M5 7c0-1.1.9-2 2-2h10a2 2 0 0 1 2 2v12H5V7Z" />
+            <path d="M22 19H2" />
           </svg>
         </motion.div>
 

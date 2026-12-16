@@ -65,8 +65,8 @@ export default function HomePage() {
           className="will-change-transform"
         >
         {/* Hero Banner with clipped iOS scroll parallax */}
-        <header className="relative h-[389px] w-full overflow-hidden bg-white">
-          <div className="absolute inset-x-0 top-0 h-[365px] overflow-hidden bg-[#1c2e4a]">
+        <header className="relative h-[368px] sm:h-[389px] lg:h-[420px] w-full overflow-hidden bg-white">
+          <div className="absolute inset-x-0 top-0 h-[344px] sm:h-[365px] lg:h-[396px] overflow-hidden bg-[#1c2e4a]">
             <motion.div
               style={{ y: heroY, opacity: heroOpacity }}
               className="relative size-full"
@@ -88,67 +88,69 @@ export default function HomePage() {
             src="/assets/hero-wave-1.svg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute left-[-1%] top-[191px] h-[178px] w-[102%] max-w-none"
+            className="pointer-events-none absolute left-[-1%] bottom-[20px] h-[150px] sm:h-[178px] lg:h-[190px] w-[102%] max-w-none"
           />
           <img
             src="/assets/hero-wave-2.svg"
             alt=""
             aria-hidden="true"
-            className="pointer-events-none absolute left-[-1%] top-[250px] h-[140px] w-[102%] max-w-none"
+            className="pointer-events-none absolute left-[-1%] bottom-[-1px] h-[118px] sm:h-[140px] lg:h-[150px] w-[102%] max-w-none"
           />
 
-          {/* Top bar: School identity + Guide shortcut */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ type: "spring", stiffness: 380, damping: 28 }}
-            className="relative z-10 flex items-center justify-between px-[24px] pt-[54px]"
-          >
-            <div className="flex items-center gap-[14px]">
-              <img
-                src="/assets/logo-bebesye.png"
-                alt="Logo SMK Budi Bakti Ciwidey"
-                className="size-[46px] shrink-0 object-cover drop-shadow-sm"
-              />
-              <p className="w-[140px] text-[15px] font-bold leading-[1.08] tracking-[-0.01em] text-white">
-                SMK BUDI BAKTI CIWIDEY
-              </p>
-            </div>
+          <div className="relative z-10 mx-auto w-full max-w-[1120px] px-[20px] sm:px-[24px] md:px-[32px]">
+            {/* Top bar: School identity + Guide shortcut */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ type: "spring", stiffness: 380, damping: 28 }}
+              className="flex items-center justify-between pt-[40px] sm:pt-[54px]"
+            >
+              <div className="flex items-center gap-[12px] sm:gap-[14px]">
+                <img
+                  src="/assets/logo-bebesye.png"
+                  alt="Logo SMK Budi Bakti Ciwidey"
+                  className="size-[42px] sm:size-[46px] shrink-0 object-cover drop-shadow-sm"
+                />
+                <p className="w-[130px] sm:w-[140px] md:w-auto text-[14px] sm:text-[15px] font-bold leading-[1.12] tracking-[-0.01em] text-white">
+                  SMK BUDI BAKTI CIWIDEY
+                </p>
+              </div>
 
-            <motion.div whileTap={{ scale: 0.94 }}>
-              <Link
-                href="/guide"
-                aria-label="Lihat Panduan Pemilihan"
-                className="inline-flex items-center gap-[5px] rounded-full bg-white/15 border border-white/25 px-[12px] py-[6px] text-[12px] font-medium text-white hover:bg-white/25 transition"
-              >
-                <span>Panduan</span>
-              </Link>
+              <motion.div whileTap={{ scale: 0.94 }}>
+                <Link
+                  href="/guide"
+                  aria-label="Lihat Panduan Pemilihan"
+                  className="inline-flex items-center gap-[5px] rounded-full bg-white/15 border border-white/25 px-[12px] sm:px-[16px] py-[6px] sm:py-[7px] text-[12px] sm:text-[13px] font-medium text-white hover:bg-white/25 transition"
+                >
+                  <span>Panduan</span>
+                </Link>
+              </motion.div>
             </motion.div>
-          </motion.div>
 
-          {/* Welcome text */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              type: "spring",
-              stiffness: 360,
-              damping: 28,
-              delay: 0.04,
-            }}
-            className="relative z-10 px-[24px] pt-[110px]"
-          >
-            <h1 className="text-[31px] font-extrabold leading-[1.15] tracking-[-0.02em] text-white">
-              Halo, BBC Rangers!
-            </h1>
-            <p className="mt-[6px] max-w-[310px] text-[13.5px] font-normal leading-[1.45] text-white/90">
-              Gunakan hak suaramu untuk menentukan masa depan OSIS sekolah kita.
-            </p>
-          </motion.div>
+            {/* Welcome text */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                type: "spring",
+                stiffness: 360,
+                damping: 28,
+                delay: 0.04,
+              }}
+              className="pt-[88px] sm:pt-[102px] lg:pt-[110px]"
+            >
+              <h1 className="text-[28px] sm:text-[34px] lg:text-[42px] font-extrabold leading-[1.15] tracking-[-0.02em] text-white">
+                Halo, BBC Rangers!
+              </h1>
+              <p className="mt-[6px] max-w-[310px] sm:max-w-[440px] lg:max-w-[520px] text-[13.5px] sm:text-[15px] font-normal leading-[1.45] text-white/90">
+                Gunakan hak suaramu untuk menentukan masa depan OSIS sekolah kita.
+              </p>
+            </motion.div>
+          </div>
         </header>
 
         {/* Main Content */}
-        <div className="relative z-10 bg-white px-[24px] pt-[10px]">
+        <div className="relative z-10 mx-auto w-full max-w-[1120px] bg-white px-[20px] sm:px-[24px] md:px-[32px] pt-[10px]">
           {/* Info Banner */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -191,8 +193,8 @@ export default function HomePage() {
             </p>
           </motion.div>
 
-          {/* Candidate List — exact Figma crops + distortion-free expand */}
-          <div className="mt-[20px] flex flex-col gap-[16px]">
+          {/* Candidate List — responsive row on mobile, vertical grid cards on tablet/wide tablet */}
+          <div className="mt-[20px] grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[16px] lg:gap-[20px]">
             {CANDIDATES.map((candidate, idx) => (
               <motion.button
                 key={candidate.id}
@@ -208,9 +210,9 @@ export default function HomePage() {
                   damping: 28,
                   delay: 0.14 + idx * 0.04,
                 }}
-                className="group flex h-[176px] w-full overflow-hidden rounded-[16px] border border-[#1c2e4a]/8 bg-white text-left shadow-[0px_6px_18px_0px_rgba(28,46,74,0.07)] hover:border-[#1c2e4a]/25 hover:shadow-[0px_12px_28px_0px_rgba(28,46,74,0.13)] cursor-pointer transition-shadow duration-200"
+                className="group flex flex-row md:flex-col h-[156px] sm:h-[176px] md:h-auto w-full overflow-hidden rounded-[16px] border border-[#1c2e4a]/8 bg-white text-left shadow-[0px_6px_18px_0px_rgba(28,46,74,0.07)] hover:border-[#1c2e4a]/25 hover:shadow-[0px_12px_28px_0px_rgba(28,46,74,0.13)] cursor-pointer transition-shadow duration-200"
               >
-                <div className="relative h-full w-[176px] shrink-0 overflow-hidden bg-[#f3f6fa]">
+                <div className="relative h-full w-[132px] sm:w-[168px] md:h-auto md:w-full md:aspect-[4/3] shrink-0 overflow-hidden bg-[#f3f6fa]">
                   <img
                     src={candidate.photo}
                     alt={candidate.shortName}
@@ -218,7 +220,7 @@ export default function HomePage() {
                   />
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between px-[16px] py-[14px] min-w-0">
+                <div className="flex flex-1 flex-col justify-between px-[14px] sm:px-[16px] py-[12px] sm:py-[14px] md:p-[18px] md:gap-[16px] min-w-0">
                   <div>
                     <span className="inline-block text-[11px] font-semibold tracking-[0.08em] text-[#4d617d]">
                       {candidate.label}
@@ -264,10 +266,11 @@ export default function HomePage() {
               damping: 28,
               delay: 0.28,
             }}
+            className="mt-[24px] md:mt-[32px] flex justify-center"
           >
             <Link
               href="/voting"
-              className="btn-shimmer mt-[24px] flex h-[54px] w-full items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_8px_20px_0px_rgba(28,46,74,0.25)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] transition-colors"
+              className="btn-shimmer flex h-[54px] w-full md:max-w-[360px] items-center justify-center rounded-[16px] bg-[#1c2e4a] shadow-[0px_8px_20px_0px_rgba(28,46,74,0.25)] text-[15px] font-semibold leading-[22px] text-white hover:bg-[#16253c] transition-colors"
             >
               Pilih Paslon Sekarang
             </Link>
