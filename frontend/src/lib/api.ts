@@ -296,13 +296,15 @@ export interface AdminClassParticipation {
   percentage: number;
 }
 
+export interface AdminElection {
+  title: string;
+  status: "draft" | "open" | "closed";
+  opened_at: string | null;
+  closed_at: string | null;
+}
+
 export interface AdminDashboard {
-  election: {
-    title: string;
-    status: "draft" | "open" | "closed";
-    opened_at: string | null;
-    closed_at: string | null;
-  };
+  election: AdminElection;
   results: AdminElectionResult[];
   total_votes: number;
   tokens: {
@@ -398,6 +400,27 @@ export function adminLogout(csrfToken: string): Promise<{ status: string }> {
 
 export function adminGetDashboard(): Promise<AdminDashboard> {
   return adminRequest<AdminDashboard>("/api/admin/dashboard");
+}
+
+export function adminOpenElection(
+  csrfToken: string
+): Promise<{ election: AdminElection }> {
+  return adminRequest<{ election: AdminElection }>("/api/admin/election/open", {
+    method: "POST",
+    csrfToken,
+  });
+}
+
+export function adminCloseElection(
+  csrfToken: string
+): Promise<{ election: AdminElection }> {
+  return adminRequest<{ election: AdminElection }>(
+    "/api/admin/election/close",
+    {
+      method: "POST",
+      csrfToken,
+    }
+  );
 }
 
 export function adminListKelas(): Promise<{ kelas: AdminKelas[] }> {

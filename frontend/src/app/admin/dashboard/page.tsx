@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import BeritaAcaraModal from "@/components/admin/BeritaAcaraModal";
+import ElectionStatusCard from "@/components/admin/ElectionStatusCard";
 import StatCard from "@/components/admin/StatCard";
 import { AdminErrorCard, AdminLoadingCard } from "@/components/admin/AdminStates";
 import { useAdminDashboard } from "@/components/admin/useAdminDashboard";
@@ -131,6 +132,12 @@ export default function AdminDashboardPage() {
           <AdminErrorCard message={error} onRetry={refresh} />
         ) : data ? (
           <>
+            <ElectionStatusCard
+              election={data.election}
+              totalPaslon={data.total_paslon}
+              onChanged={refresh}
+            />
+
             {/* Top 4 Stat Cards */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
