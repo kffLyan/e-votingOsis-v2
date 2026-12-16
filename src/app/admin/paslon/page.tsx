@@ -268,8 +268,105 @@ export default function AdminPaslonPage() {
           </div>
         </div>
 
-        {/* Table */}
-        <div className="mt-5 overflow-x-auto rounded-[12px] border border-[#e2e8f0]">
+        {/* Mobile Card List (< md) */}
+        <div className="mt-5 space-y-3 md:hidden">
+          {filteredPaslon.map((row) => (
+            <div
+              key={`mobile-${row.id}`}
+              className="rounded-[12px] border border-[#e2e8f0] bg-[#f8fafc] p-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <img
+                    src={row.foto}
+                    alt={`Foto Paslon ${row.nomor}`}
+                    className="size-12 shrink-0 rounded-[10px] border border-[#e2e8f0] bg-white object-cover object-top"
+                  />
+                  <div>
+                    <span className="inline-block rounded-md bg-[#1c2e4a] px-2 py-0.5 text-[10.5px] font-bold text-white">
+                      Paslon {row.nomor}
+                    </span>
+                    <p className="mt-1 text-[14px] font-bold leading-tight text-[#0f172a]">
+                      {row.ketua.nama} &amp; {row.wakil.nama}
+                    </p>
+                    <p className="text-[11.5px] text-[#64748b]">
+                      {row.ketua.kelas} &bull; {row.wakil.kelas}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#e2e8f0] pt-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      row.kelengkapan === "Lengkap"
+                        ? "bg-[#dcfce7] text-[#15803d]"
+                        : "bg-[#fef3c7] text-[#b45309]"
+                    }`}
+                  >
+                    {row.kelengkapan}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleStatus(row)}
+                    className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                      row.statusPublikasi === "Dipublikasikan"
+                        ? "bg-[#dbeafe] text-[#1d4ed8]"
+                        : "bg-[#e2e8f0] text-[#475569]"
+                    }`}
+                  >
+                    {row.statusPublikasi}
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setDetailTarget(row)}
+                    title="Lihat Detail"
+                    className="cursor-pointer rounded-lg border border-[#e2e8f0] bg-white p-1.5 text-[#475569]"
+                  >
+                    <EyeIcon className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openEdit(row)}
+                    title="Edit Paslon"
+                    className="cursor-pointer rounded-lg border border-[#e2e8f0] bg-white p-1.5 text-[#475569]"
+                  >
+                    <EditIcon className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteTarget(row)}
+                    title="Hapus Paslon"
+                    className="cursor-pointer rounded-lg border border-[#fed7aa] bg-[#fffbeb] p-1.5 text-[#d97706]"
+                  >
+                    <TrashIcon className="size-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+          {filteredPaslon.length === 0 && (
+            <div className="rounded-[12px] border border-[#e2e8f0] py-8 text-center text-[13px] text-[#64748b]">
+              <p>Tidak ada paslon yang cocok dengan pencarian.</p>
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="mt-2 cursor-pointer text-[12px] font-semibold text-[#1c2e4a] underline"
+                >
+                  Reset Pencarian
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table (>= md) */}
+        <div className="mt-5 hidden overflow-x-auto rounded-[12px] border border-[#e2e8f0] md:block">
           <table className="w-full min-w-[860px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[#e2e8f0] bg-[#f8fafc] text-[12px] font-semibold uppercase tracking-wider text-[#475569]">

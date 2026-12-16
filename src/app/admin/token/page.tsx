@@ -185,8 +185,67 @@ export default function AdminTokenPage() {
           </div>
         </div>
 
-        {/* Table: Only Kelas, Total Token, Belum Digunakan, Sudah Memilih, Aksi */}
-        <div className="mt-5 overflow-x-auto rounded-[12px] border border-[#e2e8f0]">
+        {/* Mobile Card List (< md) */}
+        <div className="mt-5 space-y-3 md:hidden">
+          {filteredKelas.map((row) => (
+            <div
+              key={`mobile-${row.id}`}
+              className="rounded-[12px] border border-[#e2e8f0] bg-[#f8fafc] p-4"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[15px] font-bold text-[#0f172a]">{row.nama}</p>
+                <button
+                  type="button"
+                  onClick={() => setDetailKelasId(row.id)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-[8px] border border-[#cbd5e1] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#1c2e4a]"
+                >
+                  <EyeIcon className="size-3.5" />
+                  <span>Detail</span>
+                </button>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#e2e8f0] pt-3 text-center">
+                <div>
+                  <p className="text-[10.5px] text-[#64748b]">Total</p>
+                  <p className="text-[14px] font-bold tabular-nums text-[#0f172a]">
+                    {row.totalToken}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10.5px] text-[#64748b]">Belum</p>
+                  <p className="text-[14px] font-bold tabular-nums text-[#b45309]">
+                    {row.belumDigunakan}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10.5px] text-[#64748b]">Sudah</p>
+                  <p className="text-[14px] font-bold tabular-nums text-[#15803d]">
+                    {row.sudahMemilih}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+          {filteredKelas.length === 0 && (
+            <div className="rounded-[12px] border border-[#e2e8f0] py-8 text-center text-[13px] text-[#64748b]">
+              <p>Tidak ada kelas yang sesuai dengan pencarian.</p>
+              {(search || tingkatFilter !== "ALL") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setTingkatFilter("ALL");
+                  }}
+                  className="mt-2 cursor-pointer text-[12px] font-semibold text-[#1c2e4a] underline"
+                >
+                  Reset Filter
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table (>= md) */}
+        <div className="mt-5 hidden overflow-x-auto rounded-[12px] border border-[#e2e8f0] md:block">
           <table className="w-full min-w-[680px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[#e2e8f0] bg-[#f8fafc] text-[12px] font-semibold uppercase tracking-wider text-[#475569]">

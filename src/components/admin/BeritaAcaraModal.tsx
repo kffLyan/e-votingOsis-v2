@@ -309,8 +309,8 @@ export default function BeritaAcaraModal({
           </div>
 
           {/* Right Live A4 Preview */}
-          <div className="rounded-[12px] border border-[#dce4ef] bg-[#f3f6fa] p-4 lg:col-span-8">
-            <div className="mx-auto max-w-[660px] rounded-[6px] border border-[#cbd5e1] bg-white p-7 shadow-sm">
+          <div className="overflow-x-auto rounded-[12px] border border-[#dce4ef] bg-[#f3f6fa] p-2.5 sm:p-4 lg:col-span-8">
+            <div className="mx-auto min-w-[480px] max-w-[660px] rounded-[6px] border border-[#cbd5e1] bg-white p-4 shadow-sm sm:p-7">
               {documentContent}
             </div>
           </div>

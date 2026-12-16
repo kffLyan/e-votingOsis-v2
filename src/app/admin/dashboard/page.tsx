@@ -59,10 +59,10 @@ export default function AdminDashboardPage() {
               Ringkasan perolehan suara dan partisipasi pemilih.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
             <Link
               href="/admin/proyektor"
-              className="inline-flex h-[38px] items-center gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-4 text-[13px] font-semibold text-[#1c2e4a] transition hover:border-[#1c2e4a] hover:bg-[#f7f9fc]"
+              className="inline-flex h-[38px] flex-1 items-center justify-center gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-4 text-[13px] font-semibold text-[#1c2e4a] transition hover:border-[#1c2e4a] hover:bg-[#f7f9fc] sm:flex-initial"
             >
               <MonitorIcon className="size-4" />
               <span>Mode Proyektor</span>
@@ -71,7 +71,7 @@ export default function AdminDashboardPage() {
               type="button"
               whileTap={{ scale: 0.97 }}
               onClick={() => setBeritaAcaraOpen(true)}
-              className="inline-flex h-[38px] cursor-pointer items-center gap-2 rounded-[10px] bg-[#1c2e4a] px-4 text-[13px] font-semibold text-white transition hover:bg-[#263d61]"
+              className="inline-flex h-[38px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#1c2e4a] px-4 text-[13px] font-semibold text-white transition hover:bg-[#263d61] sm:flex-initial"
             >
               <DownloadIcon className="size-4" />
               <span>Print Berita Acara</span>
@@ -142,7 +142,7 @@ export default function AdminDashboardPage() {
                 ))}
               </div>
 
-              <div className="relative z-10 flex h-[200px] items-end justify-around px-4">
+              <div className="relative z-10 flex h-[200px] items-end justify-around px-1 sm:px-4">
                 {VOTE_ACQUISITION.map((item, idx) => {
                   const heightPercent = Math.min(100, (item.votes / 800) * 100);
                   const isActive = hoveredBar === item.paslon;
@@ -150,7 +150,7 @@ export default function AdminDashboardPage() {
                     <div
                       key={item.paslon}
                       onMouseEnter={() => setHoveredBar(item.paslon)}
-                      className="relative flex h-full w-[88px] cursor-pointer flex-col items-center justify-end sm:w-[116px]"
+                      className="relative flex h-full w-14 cursor-pointer flex-col items-center justify-end sm:w-[96px] md:w-[116px]"
                     >
                       <AnimatePresence>
                         {isActive && (
@@ -187,11 +187,11 @@ export default function AdminDashboardPage() {
                 })}
               </div>
 
-              <div className="mt-3.5 flex justify-around px-4 text-[12.5px] font-semibold text-[#4d617d]">
+              <div className="mt-3.5 flex justify-around px-1 text-[11.5px] font-semibold text-[#4d617d] sm:px-4 sm:text-[12.5px]">
                 {VOTE_ACQUISITION.map((item) => (
                   <span
                     key={item.paslon}
-                    className={`w-[88px] text-center sm:w-[116px] ${
+                    className={`w-16 text-center sm:w-[96px] md:w-[116px] ${
                       hoveredBar === item.paslon ? "text-[#1c2e4a]" : ""
                     }`}
                   >

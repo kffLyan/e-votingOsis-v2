@@ -226,7 +226,7 @@ export default function ProyektorView() {
                     }`}
                   >
                     {t === 50 && (
-                      <span className="absolute right-0 -top-2.5 rounded border border-[#dce4ef] bg-white px-2 py-0.5 text-[10px] font-medium text-[#6b7d96]">
+                      <span className="absolute right-0 -top-2.5 hidden rounded border border-[#dce4ef] bg-white px-2 py-0.5 text-[10px] font-medium text-[#6b7d96] sm:inline-block">
                         Garis Mayoritas
                       </span>
                     )}
@@ -256,7 +256,7 @@ export default function ProyektorView() {
                           delay: idx * 0.16,
                           ease: [0.16, 1, 0.3, 1],
                         }}
-                        className="relative w-[84px] rounded-t-[10px] shadow-[0px_6px_16px_rgba(28,46,74,0.12)] sm:w-[116px]"
+                        className="relative w-14 rounded-t-[10px] shadow-[0px_6px_16px_rgba(28,46,74,0.12)] sm:w-[88px] md:w-[116px]"
                         style={{
                           background: style.gradient,
                         }}
@@ -273,17 +273,17 @@ export default function ProyektorView() {
                           className="absolute bottom-full left-1/2 mb-2 flex -translate-x-1/2 flex-col items-center whitespace-nowrap text-center"
                         >
                           {isLeading && (
-                            <span className="mb-1 rounded-full bg-[#d97706] px-2.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-white shadow-xs">
+                            <span className="mb-1 rounded-full bg-[#d97706] px-2 py-0.5 text-[8.5px] font-bold uppercase tracking-wider text-white shadow-xs sm:px-2.5 sm:text-[9.5px]">
                               Memimpin
                             </span>
                           )}
                           <span
-                            className="text-[28px] font-extrabold leading-none tabular-nums sm:text-[32px]"
+                            className="text-[20px] font-extrabold leading-none tabular-nums sm:text-[28px] md:text-[32px]"
                             style={{ color: style.text }}
                           >
                             {pct.toFixed(1)}%
                           </span>
-                          <span className="mt-1 rounded-md border border-[#e4ebf3] bg-white px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-[#4d617d] shadow-2xs">
+                          <span className="mt-1 rounded-md border border-[#e4ebf3] bg-white px-2 py-0.5 text-[10px] font-semibold tabular-nums text-[#4d617d] shadow-2xs sm:px-2.5 sm:text-[11px]">
                             {vote.votes.toLocaleString("id-ID")} Suara
                           </span>
                         </motion.div>

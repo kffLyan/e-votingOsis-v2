@@ -47,7 +47,7 @@ export default function AdminLoginScreen() {
             ? { duration: 0.35 }
             : { duration: 0.45, ease: [0.16, 1, 0.3, 1] }
         }
-        className="w-full max-w-[440px] rounded-[24px] border border-[#e4ebf3] bg-white p-8 shadow-[0px_20px_50px_rgba(15,23,42,0.08)]"
+        className="w-full max-w-[440px] rounded-[24px] border border-[#e4ebf3] bg-white p-6 shadow-[0px_20px_50px_rgba(15,23,42,0.08)] sm:p-8"
       >
         {/* School Identity */}
         <div className="flex flex-col items-center text-center">
