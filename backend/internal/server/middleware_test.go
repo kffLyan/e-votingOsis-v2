@@ -83,3 +83,20 @@ func TestTruncateKeepsValidUTF8(t *testing.T) {
 		}
 	}
 }
+
+func TestClientIPRightmostXForwardedFor(t *testing.T) {
+	s := newTestServer(t)
+	s.cfg.TrustProxy = true
+
+	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	req.RemoteAddr = "127.0.0.1:41234"
+	req.Header.Set("X-Forwarded-For", "198.51.100.99, 203.0.113.42")
+	if got := s.clientIP(req); got != "203.0.113.42" {
+		t.Fatalf("clientIP = %q, want 203.0.113.42", got)
+	}
+
+	s.cfg.TrustProxy = false
+	if got := s.clientIP(req); got != "127.0.0.1" {
+		t.Fatalf("untrusted proxy clientIP = %q, want 127.0.0.1", got)
+	}
+}

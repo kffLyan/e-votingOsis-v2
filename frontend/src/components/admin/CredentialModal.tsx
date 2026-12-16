@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   adminGetKelasTokens,
@@ -35,47 +35,74 @@ export default function CredentialModal({
   onClose,
 }: CredentialModalProps) {
   const { showToast, handleAuthError, isAuthenticated, authReady } = useAdmin();
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<FilterTab>("semua");
+  const [queryState, setQueryState] = useState<{
+    kelasId: number | null;
+    value: string;
+  }>({ kelasId: null, value: "" });
+  const [filterState, setFilterState] = useState<{
+    kelasId: number | null;
+    value: FilterTab;
+  }>({ kelasId: null, value: "semua" });
   const [copiedId, setCopiedId] = useState<number | null>(null);
-  const [tokens, setTokens] = useState<AdminKelasToken[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [tokensState, setTokensState] = useState<{
+    key: string;
+    items: AdminKelasToken[];
+  }>({ key: "", items: [] });
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [errorState, setErrorState] = useState<{
+    key: string;
+    message: string | null;
+  }>({ key: "", message: null });
   const [reloadKey, setReloadKey] = useState(0);
 
   const kelasId = kelas?.id ?? null;
+  const requestKey =
+    open && kelasId !== null ? `${kelasId}:${reloadKey}` : null;
+  const query = queryState.kelasId === kelasId ? queryState.value : "";
+  const filter = filterState.kelasId === kelasId ? filterState.value : "semua";
+  const tokens = useMemo(
+    () => (requestKey && tokensState.key === requestKey ? tokensState.items : []),
+    [requestKey, tokensState]
+  );
+  const error =
+    requestKey && errorState.key === requestKey ? errorState.message : null;
+  const loading = Boolean(requestKey && loadedKey !== requestKey);
 
   useEffect(() => {
-    if (!open || kelasId === null) return;
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!requestKey || kelasId === null) return;
     if (!authReady || !isAuthenticated) return;
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     adminGetKelasTokens(String(kelasId))
       .then((res) => {
         if (cancelled) return;
-        setTokens(res.tokens ?? []);
+        setTokensState({ key: requestKey, items: res.tokens ?? [] });
+        setErrorState({ key: requestKey, message: null });
+        setLoadedKey(requestKey);
       })
       .catch((err) => {
         if (cancelled) return;
         if (handleAuthError(err)) return;
-        setError(apiErrorMessage(err));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        setErrorState({ key: requestKey, message: apiErrorMessage(err) });
+        setLoadedKey(requestKey);
       });
     return () => {
       cancelled = true;
     };
-  }, [open, kelasId, authReady, isAuthenticated, handleAuthError, reloadKey]);
+  }, [requestKey, kelasId, authReady, isAuthenticated, handleAuthError]);
 
-  useEffect(() => {
-    if (open) {
-      setQuery("");
-      setFilter("semua");
-      setCopiedId(null);
-    }
-  }, [open, kelasId]);
+  const handleClose = () => {
+    setQueryState({ kelasId: null, value: "" });
+    setFilterState({ kelasId: null, value: "semua" });
+    setCopiedId(null);
+    onClose();
+  };
 
   const filteredTokens = useMemo(() => {
     return tokens.filter((token) => {
@@ -99,9 +126,13 @@ export default function CredentialModal({
     }
     try {
       await navigator.clipboard.writeText(token.pin);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
       setCopiedId(token.id);
       showToast(`PIN ${token.pin} berhasil disalin`);
-      setTimeout(() => setCopiedId(null), 1500);
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopiedId((cur) => (cur === token.id ? null : cur));
+      }, 1500);
     } catch {
       showToast("Gagal menyalin PIN ke clipboard", "warning");
     }
@@ -139,7 +170,7 @@ export default function CredentialModal({
     loading || Boolean(error) || filteredTokens.length === 0;
 
   return (
-    <AdminModal open={open} onClose={onClose} maxWidthClass="max-w-[1060px]">
+    <AdminModal open={open} onClose={handleClose} maxWidthClass="max-w-[1060px]">
       {/* Screen View */}
       <div className="print:hidden">
         <div className="flex flex-col justify-between gap-4 border-b border-[#e2e8f0] pb-4 pr-8 sm:flex-row sm:items-center">
@@ -172,7 +203,9 @@ export default function CredentialModal({
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) =>
+                setQueryState({ kelasId, value: e.target.value })
+              }
               placeholder="Cari PIN atau nomor urut..."
               className="h-[40px] w-full rounded-[10px] border border-[#cbd5e1] bg-[#f8fafc] pl-10 pr-4 text-[13px] text-[#0f172a] placeholder:text-[#94a3b8] focus:border-[#1c2e4a] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1c2e4a]/15"
             />
@@ -191,7 +224,7 @@ export default function CredentialModal({
                 <button
                   key={tab.key}
                   type="button"
-                  onClick={() => setFilter(tab.key)}
+                  onClick={() => setFilterState({ kelasId, value: tab.key })}
                   className={`relative h-[34px] cursor-pointer rounded-[9px] px-4 text-[12px] font-semibold transition-colors ${
                     active
                       ? "text-white"
@@ -222,7 +255,10 @@ export default function CredentialModal({
             <p className="text-[13px] font-medium text-[#b91c1c]">{error}</p>
             <button
               type="button"
-              onClick={() => setReloadKey((k) => k + 1)}
+              onClick={() => {
+                if (requestKey) setLoadedKey(null);
+                setReloadKey((k) => k + 1);
+              }}
               className="h-[36px] cursor-pointer rounded-[9px] bg-[#1c2e4a] px-4 text-[12px] font-semibold text-white hover:bg-[#263d61]"
             >
               Coba Lagi
@@ -311,7 +347,7 @@ export default function CredentialModal({
           <div className="flex w-full items-center justify-end gap-3 sm:w-auto">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               className="h-[40px] min-w-[110px] cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white px-5 text-[13px] font-semibold text-[#334155] transition hover:bg-[#f8fafc]"
             >
               Tutup
@@ -362,25 +398,21 @@ export default function CredentialModal({
                   </div>
 
                   <div className="mt-2.5 grid flex-1 grid-cols-5 grid-rows-9 gap-2">
-                    {pageTokens.map((token, idx) => {
-                      const globalIndex =
-                        pageIndex * TOKENS_PER_PAGE + idx + 1;
-                      return (
-                        <div
-                          key={`print-${token.id}`}
-                          className="flex h-full break-inside-avoid flex-col items-center justify-center border border-dashed border-[#94a3b8] px-2 py-2.5 text-center"
-                        >
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#475569]">
-                            {kelas.tingkat === "Guru"
-                              ? `GURU ${globalIndex}`
-                              : `SISWA ${globalIndex}`}
-                          </span>
-                          <span className="mt-1 font-mono text-[18px] font-bold tracking-[0.14em] text-black">
-                            {token.pin || "—"}
-                          </span>
-                        </div>
-                      );
-                    })}
+                    {pageTokens.map((token) => (
+                      <div
+                        key={`print-${token.id}`}
+                        className="flex h-full break-inside-avoid flex-col items-center justify-center border border-dashed border-[#94a3b8] px-2 py-2.5 text-center"
+                      >
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-[#475569]">
+                          {kelas.tingkat === "Guru"
+                            ? `GURU ${token.nomor}`
+                            : `SISWA ${token.nomor}`}
+                        </span>
+                        <span className="mt-1 font-mono text-[18px] font-bold tracking-[0.14em] text-black">
+                          {token.pin || "—"}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 

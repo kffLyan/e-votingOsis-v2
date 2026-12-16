@@ -118,8 +118,19 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       if (csrfToken) {
         await adminLogout(csrfToken);
       }
-    } catch {
-      // Local session is cleared even if the server session has already expired.
+    } catch (err) {
+      if (
+        err instanceof ApiError &&
+        err.status === 403 &&
+        err.code === "csrf_invalid"
+      ) {
+        try {
+          const fresh = await adminMe();
+          await adminLogout(fresh.csrf_token);
+        } catch {
+          // Local session is cleared even if server session already expired.
+        }
+      }
     } finally {
       setIsAuthenticated(false);
       setCsrfToken("");
@@ -127,14 +138,34 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     }
   }, [csrfToken, showToast]);
 
-  const handleAuthError = useCallback((err: unknown): boolean => {
-    if (err instanceof ApiError && err.status === 401) {
-      setIsAuthenticated(false);
-      setCsrfToken("");
-      return true;
-    }
-    return false;
-  }, []);
+  const handleAuthError = useCallback(
+    (err: unknown): boolean => {
+      if (err instanceof ApiError && err.status === 401) {
+        setIsAuthenticated(false);
+        setCsrfToken("");
+        return true;
+      }
+      if (
+        err instanceof ApiError &&
+        err.status === 403 &&
+        err.code === "csrf_invalid"
+      ) {
+        adminMe()
+          .then((res) => {
+            setAdminName(res.admin.username);
+            setCsrfToken(res.csrf_token);
+          })
+          .catch(() => {
+            setIsAuthenticated(false);
+            setCsrfToken("");
+          });
+        showToast("Sesi diperbarui, silakan ulangi aksi Anda.", "warning");
+        return true;
+      }
+      return false;
+    },
+    [showToast]
+  );
 
   return (
     <AdminContext.Provider

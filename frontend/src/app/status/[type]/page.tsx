@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 import MobileShell from "@/components/MobileShell";
 import StatusClient, { type StatusType } from "./StatusClient";
 
@@ -12,8 +13,10 @@ async function StatusLoader({
   params: Promise<{ type: string }>;
 }) {
   const { type } = await params;
-  const key: StatusType =
-    type === "failed" || type === "already-voted" ? type : "success";
+  if (type !== "success" && type !== "failed" && type !== "already-voted") {
+    notFound();
+  }
+  const key: StatusType = type;
   return <StatusClient type={key} />;
 }
 

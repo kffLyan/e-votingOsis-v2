@@ -72,12 +72,14 @@ export default function AdminPaslonPage() {
   const [formMisiList, setFormMisiList] = useState<string[]>([""]);
   const [formStatus, setFormStatus] = useState<"published" | "draft">("draft");
 
-  const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+  const reload = useCallback(() => {
+    setLoading(true);
+    setReloadKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
     if (!authReady || !isAuthenticated) return;
     let cancelled = false;
-    setLoading(true);
     Promise.all([adminListPaslon(), adminListKelas()])
       .then(([paslonRes, kelasRes]) => {
         if (cancelled) return;
@@ -946,6 +948,7 @@ export default function AdminPaslonPage() {
                   options={kelasList}
                   value={formKetuaKelas}
                   onChange={setFormKetuaKelas}
+                  disabled={submitting}
                   placeholder="Cari & pilih kelas..."
                 />
               </div>
@@ -967,6 +970,7 @@ export default function AdminPaslonPage() {
                   options={kelasList}
                   value={formWakilKelas}
                   onChange={setFormWakilKelas}
+                  disabled={submitting}
                   placeholder="Cari & pilih kelas..."
                 />
               </div>

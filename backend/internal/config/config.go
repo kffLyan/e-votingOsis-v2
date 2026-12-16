@@ -2,6 +2,7 @@
 package config
 
 import (
+	"bufio"
 	"errors"
 	"fmt"
 	"os"
@@ -38,8 +39,44 @@ func (c Config) Production() bool {
 	return c.Env == "production"
 }
 
+// loadDotEnv reads KEY=VALUE pairs from path if it exists, without overwriting
+// variables already present in the process environment.
+func loadDotEnv(path string) {
+	f, err := os.Open(path)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+
+	scanner := bufio.NewScanner(f)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		line = strings.TrimPrefix(line, "export ")
+		k, v, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		key := strings.TrimSpace(k)
+		if key == "" {
+			continue
+		}
+		if _, exists := os.LookupEnv(key); exists {
+			continue
+		}
+		val := strings.TrimSpace(v)
+		if len(val) >= 2 && ((val[0] == '"' && val[len(val)-1] == '"') || (val[0] == '\'' && val[len(val)-1] == '\'')) {
+			val = val[1 : len(val)-1]
+		}
+		_ = os.Setenv(key, val)
+	}
+}
+
 // Load reads configuration from the environment and validates it.
 func Load() (Config, error) {
+	loadDotEnv(".env")
 	c := Config{
 		Env:  getenv("APP_ENV", "development"),
 		Addr: getenv("APP_ADDR", ":8080"),
@@ -65,6 +102,9 @@ func Load() (Config, error) {
 
 	origins := strings.TrimSpace(os.Getenv("CORS_ALLOWED_ORIGINS"))
 	if origins == "" {
+		if c.Production() {
+			return Config{}, errors.New("CORS_ALLOWED_ORIGINS is required in production")
+		}
 		origins = "http://localhost:3000"
 	}
 	for _, origin := range strings.Split(origins, ",") {

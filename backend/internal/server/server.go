@@ -45,9 +45,10 @@ type Server struct {
 
 	allowedOrigins map[string]struct{}
 
-	hub    *sseHub
-	dashMu sync.Mutex
-	now    func() time.Time
+	hub        *sseHub
+	dashMu     sync.Mutex
+	dashNotify chan struct{}
+	now        func() time.Time
 }
 
 // New constructs a Server and registers all routes.
@@ -70,12 +71,14 @@ func New(cfg config.Config, db *sql.DB, logger *slog.Logger) (*Server, error) {
 		tokenFailLimiter: security.NewLimiter(tokenFailuresPerWindow, tokenFailureWindow),
 		allowedOrigins:   make(map[string]struct{}, len(cfg.AllowedOrigins)),
 		hub:              newSSEHub(200),
+		dashNotify:       make(chan struct{}, 1),
 		now:              time.Now,
 	}
 	for _, origin := range cfg.AllowedOrigins {
 		s.allowedOrigins[origin] = struct{}{}
 	}
 	s.routes()
+	go s.runDashboardBroadcaster()
 	return s, nil
 }
 

@@ -82,6 +82,15 @@ func (h *sseHub) publish(data []byte) {
 	}
 }
 
+func (h *sseHub) count() int {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed {
+		return 0
+	}
+	return len(h.clients)
+}
+
 func (h *sseHub) close() {
 	h.mu.Lock()
 	defer h.mu.Unlock()

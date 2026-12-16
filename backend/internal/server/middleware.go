@@ -140,8 +140,9 @@ func (s *Server) clientIP(r *http.Request) string {
 		if ip := net.ParseIP(strings.TrimSpace(r.Header.Get("X-Real-IP"))); ip != nil {
 			return ip.String()
 		}
-		for _, part := range strings.Split(r.Header.Get("X-Forwarded-For"), ",") {
-			if ip := net.ParseIP(strings.TrimSpace(part)); ip != nil {
+		parts := strings.Split(r.Header.Get("X-Forwarded-For"), ",")
+		for i := len(parts) - 1; i >= 0; i-- {
+			if ip := net.ParseIP(strings.TrimSpace(parts[i])); ip != nil {
 				return ip.String()
 			}
 		}

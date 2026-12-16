@@ -224,6 +224,14 @@ func (s *Server) handleAdminRevokeTokenBatch(w http.ResponseWriter, r *http.Requ
 	}
 	defer tx.Rollback()
 
+	// Lock order matches ballot/vote flows: election_settings -> ballot_sessions -> tokens.
+	var electionStatus string
+	if err := tx.QueryRowContext(ctx, `SELECT status FROM election_settings WHERE id = 1 FOR UPDATE`).Scan(&electionStatus); err != nil {
+		s.logError("lock election for revoke batch", err)
+		writeInternalError(w)
+		return
+	}
+
 	var found uint64
 	err = tx.QueryRowContext(ctx, `SELECT id FROM token_batches WHERE id = ? FOR UPDATE`, batchID).Scan(&found)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -232,6 +240,14 @@ func (s *Server) handleAdminRevokeTokenBatch(w http.ResponseWriter, r *http.Requ
 	}
 	if err != nil {
 		s.logError("lock token batch", err)
+		writeInternalError(w)
+		return
+	}
+	if _, err := tx.ExecContext(ctx,
+		`DELETE bs FROM ballot_sessions bs
+		 JOIN tokens t ON t.id = bs.token_id
+		 WHERE t.batch_id = ? AND t.status IN ('unused', 'in_use')`, batchID); err != nil {
+		s.logError("delete sessions for revoked tokens", err)
 		writeInternalError(w)
 		return
 	}
@@ -244,14 +260,6 @@ func (s *Server) handleAdminRevokeTokenBatch(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	revoked, _ := res.RowsAffected()
-	if _, err := tx.ExecContext(ctx,
-		`DELETE bs FROM ballot_sessions bs
-		 JOIN tokens t ON t.id = bs.token_id
-		 WHERE t.batch_id = ? AND t.status = 'revoked'`, batchID); err != nil {
-		s.logError("delete sessions for revoked tokens", err)
-		writeInternalError(w)
-		return
-	}
 	if err := tx.Commit(); err != nil {
 		s.logError("commit revoke token batch", err)
 		writeInternalError(w)

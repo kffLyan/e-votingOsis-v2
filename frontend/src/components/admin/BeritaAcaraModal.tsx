@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import type { AdminDashboard } from "@/lib/api";
 import { formatPercent, padNomor } from "@/data/admin";
 import AdminModal from "./AdminModal";
@@ -32,14 +32,18 @@ export default function BeritaAcaraModal({
   dashboard,
 }: BeritaAcaraModalProps) {
   const [nomorSurat, setNomorSurat] = useState("001/BA-KPU-OSIS/XII/2026");
-  const [hariTanggal, setHariTanggal] = useState("");
+  const [customHariTanggal, setCustomHariTanggal] = useState<string | null>(
+    null
+  );
   const [tempat, setTempat] = useState("Aula SMK Budi Bakti Ciwidey");
   const [ketuaPanitia, setKetuaPanitia] = useState("Ketua Panitia KPU OSIS");
   const [pembinaOsis, setPembinaOsis] = useState("Pembina OSIS");
 
-  useEffect(() => {
-    setHariTanggal((current) => current || formatHariTanggal(new Date()));
-  }, []);
+  const hariTanggal =
+    customHariTanggal ??
+    (dashboard?.generated_at
+      ? formatHariTanggal(new Date(dashboard.generated_at))
+      : "");
 
   const results = dashboard?.results ?? [];
   const totalPemilih = dashboard?.total_voters ?? 0;
@@ -219,7 +223,7 @@ export default function BeritaAcaraModal({
                 {totalSuaraSah.toLocaleString("id-ID")}
               </td>
               <td className="border border-black px-2.5 py-1.5 text-right tabular-nums">
-                100%
+                {totalSuaraSah > 0 ? "100%" : "0%"}
               </td>
             </tr>
           </tbody>
@@ -308,7 +312,7 @@ export default function BeritaAcaraModal({
               <input
                 type="text"
                 value={hariTanggal}
-                onChange={(e) => setHariTanggal(e.target.value)}
+                onChange={(e) => setCustomHariTanggal(e.target.value)}
                 className="mt-1 h-[38px] w-full rounded-[10px] border border-[#cbd5e1] px-3 text-[13px] text-[#1c2e4a] focus:border-[#1c2e4a] focus:outline-none"
               />
             </div>

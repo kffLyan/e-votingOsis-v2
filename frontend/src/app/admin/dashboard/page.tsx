@@ -21,7 +21,7 @@ import {
 type ParticipationFilter = "Semua" | TingkatCode;
 
 function buildChartScale(maxVotes: number): { max: number; ticks: number[] } {
-  const rawMax = Math.max(1, maxVotes);
+  const rawMax = Math.max(4, maxVotes);
   const roughStep = rawMax / 4;
   const magnitude = Math.pow(10, Math.floor(Math.log10(roughStep)));
   const normalized = roughStep / magnitude;
@@ -53,7 +53,7 @@ export default function AdminDashboardPage() {
     useState<ParticipationFilter>("Semua");
   const [beritaAcaraOpen, setBeritaAcaraOpen] = useState(false);
 
-  const results = data?.results ?? [];
+  const results = useMemo(() => data?.results ?? [], [data]);
   const totalVotes = data?.total_votes ?? 0;
   const chartScale = buildChartScale(
     results.reduce((max, item) => Math.max(max, item.votes), 0)
@@ -76,20 +76,25 @@ export default function AdminDashboardPage() {
   // Build SVG donut ring segments (circumference = 2 * PI * 70 ≈ 439.82)
   const donutRadius = 70;
   const circumference = 2 * Math.PI * donutRadius;
-  let cumulativeFraction = 0;
-  const donutSegments = results.map((item, idx) => {
-    const fraction = totalVotes > 0 ? item.votes / totalVotes : 0;
-    const segmentLength = fraction * circumference;
-    const offset = -cumulativeFraction * circumference;
-    cumulativeFraction += fraction;
-    return {
-      item,
-      idx,
-      color: paslonColor(idx),
-      segmentLength,
-      offset,
-    };
-  });
+  const donutSegments = useMemo(() => {
+    let cumulativeFraction = 0;
+    const segments = [];
+    for (let idx = 0; idx < results.length; idx++) {
+      const item = results[idx];
+      const fraction = totalVotes > 0 ? item.votes / totalVotes : 0;
+      const segmentLength = fraction * circumference;
+      const offset = -cumulativeFraction * circumference;
+      cumulativeFraction += fraction;
+      segments.push({
+        item,
+        idx,
+        color: paslonColor(idx),
+        segmentLength,
+        offset,
+      });
+    }
+    return segments;
+  }, [results, totalVotes, circumference]);
 
   const header = (
     <div className="flex flex-col justify-between gap-4 border-b border-[#e4ebf3] pb-4 sm:flex-row sm:items-end">
@@ -233,6 +238,7 @@ export default function AdminDashboardPage() {
                           <div
                             key={item.paslon_id}
                             onMouseEnter={() => setHoveredBar(item.paslon_id)}
+                            onMouseLeave={() => setHoveredBar(null)}
                             className="relative flex h-full max-w-[116px] flex-1 cursor-pointer flex-col items-center justify-end"
                           >
                             <AnimatePresence>
@@ -306,7 +312,11 @@ export default function AdminDashboardPage() {
 
                 <div className="flex flex-1 flex-col items-center justify-between gap-5 pt-5">
                   <div className="relative flex items-center justify-center">
-                    <svg viewBox="0 0 200 200" className="size-[192px] -rotate-90">
+                    <svg
+                      viewBox="0 0 200 200"
+                      onMouseLeave={() => setHoveredBar(null)}
+                      className="size-[192px] -rotate-90"
+                    >
                       <circle
                         cx="100"
                         cy="100"
@@ -389,6 +399,7 @@ export default function AdminDashboardPage() {
                         <div
                           key={item.paslon_id}
                           onMouseEnter={() => setHoveredBar(item.paslon_id)}
+                          onMouseLeave={() => setHoveredBar(null)}
                           className={`flex cursor-pointer items-center justify-between rounded-[8px] px-2.5 py-1.5 text-[13px] transition-colors ${
                             active ? "bg-[#f3f6fa]" : "hover:bg-[#f7f9fc]"
                           }`}

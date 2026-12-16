@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import MobileShell from "@/components/MobileShell";
 import BgCircles from "@/components/BgCircles";
 import RollingNumber from "@/components/RollingNumber";
-import { ApiError, redeemToken } from "@/lib/api";
+import { ApiError, apiErrorMessage, redeemToken } from "@/lib/api";
 
 const TOKEN_LENGTH = 6;
 type SubmitState = "idle" | "loading" | "success";
@@ -22,6 +22,7 @@ export default function LoginPage() {
   const autoSubmitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submittingRef = useRef(false);
+  const activeRef = useRef(true);
 
   const filledCount = token.length;
   const isComplete = filledCount === TOKEN_LENGTH;
@@ -46,8 +47,10 @@ export default function LoginPage() {
   // Reset preserved state only after "/" hides/unmounts (Next.js cacheComponents),
   // so the green checkmark button never snaps back to "Masuk" during navigation.
   useEffect(() => {
+    activeRef.current = true;
     router.prefetch("/guide");
     return () => {
+      activeRef.current = false;
       if (navTimerRef.current) {
         clearTimeout(navTimerRef.current);
         navTimerRef.current = null;
@@ -73,17 +76,21 @@ export default function LoginPage() {
 
     try {
       const session = await redeemToken(code);
+      if (!activeRef.current) return;
       if (session.status !== "active") {
         router.replace("/status/already-voted");
         return;
       }
       await minLoading;
+      if (!activeRef.current) return;
       setSubmitState("success");
       navTimerRef.current = setTimeout(() => {
         navTimerRef.current = null;
+        if (!activeRef.current) return;
         router.push("/guide");
       }, 420);
     } catch (err) {
+      if (!activeRef.current) return;
       if (err instanceof ApiError && err.code === "token_used") {
         router.replace("/status/already-voted");
         return;
@@ -103,7 +110,7 @@ export default function LoginPage() {
       setSubmitState("idle");
       setError(
         err instanceof ApiError
-          ? err.message
+          ? apiErrorMessage(err)
           : "Terjadi kesalahan. Silakan coba lagi."
       );
       setShakeKey((k) => k + 1);
@@ -313,7 +320,6 @@ export default function LoginPage() {
             spellCheck={false}
             data-form-type="other"
             enterKeyHint="go"
-            maxLength={TOKEN_LENGTH}
             value={token}
             disabled={submitState !== "idle"}
             aria-label="Masukkan 6 karakter kode token"

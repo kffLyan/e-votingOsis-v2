@@ -330,7 +330,10 @@ body {
     margin: 0;
   }
 
+  html,
   body {
+    overflow: visible !important;
+    height: auto !important;
     background: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

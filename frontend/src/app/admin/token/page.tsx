@@ -42,12 +42,14 @@ export default function AdminTokenPage() {
 
   const [detailKelasId, setDetailKelasId] = useState<string | null>(null);
 
-  const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+  const reload = useCallback(() => {
+    setLoading(true);
+    setReloadKey((key) => key + 1);
+  }, []);
 
   useEffect(() => {
     if (!authReady || !isAuthenticated) return;
     let cancelled = false;
-    setLoading(true);
     adminListKelas()
       .then((res) => {
         if (cancelled) return;

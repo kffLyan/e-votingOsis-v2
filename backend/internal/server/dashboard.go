@@ -117,7 +117,8 @@ func (s *Server) buildDashboard(ctx context.Context) (dashboardPayload, error) {
 		return dashboardPayload{}, err
 	}
 
-	classRows, err := s.db.QueryContext(ctx, `SELECT k.id, k.nama, k.tingkat, COUNT(t.id),
+	classRows, err := s.db.QueryContext(ctx, `SELECT k.id, k.nama, k.tingkat,
+	        COALESCE(SUM(CASE WHEN t.status IN ('unused', 'in_use', 'used') THEN 1 ELSE 0 END), 0),
 	        COALESCE(SUM(CASE WHEN t.status = 'used' THEN 1 ELSE 0 END), 0)
 	 FROM kelas k
 	 LEFT JOIN token_batches b ON b.kelas_id = k.id
@@ -178,9 +179,33 @@ func (s *Server) handleAdminDashboard(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, payload)
 }
 
-// publishDashboard queries the latest state and pushes it to all SSE clients.
-// dashMu keeps broadcast order consistent with committed database state.
+// publishDashboard schedules an asynchronous, coalesced SSE dashboard broadcast.
+// No database queries run when no SSE clients are connected.
 func (s *Server) publishDashboard() {
+	if s.db == nil || s.hub.count() == 0 {
+		return
+	}
+	select {
+	case s.dashNotify <- struct{}{}:
+	default:
+	}
+}
+
+func (s *Server) runDashboardBroadcaster() {
+	for {
+		select {
+		case <-s.hub.done:
+			return
+		case <-s.dashNotify:
+			if s.hub.count() == 0 {
+				continue
+			}
+			s.broadcastDashboardOnce()
+		}
+	}
+}
+
+func (s *Server) broadcastDashboardOnce() {
 	s.dashMu.Lock()
 	defer s.dashMu.Unlock()
 

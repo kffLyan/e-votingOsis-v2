@@ -66,16 +66,22 @@ func Migrate(ctx context.Context, cfg config.DBConfig) error {
 	}
 	defer db.Close()
 
-	var acquired int
-	if err := db.QueryRowContext(ctx, "SELECT GET_LOCK(?, 30)", "osis_voting_migrations").Scan(&acquired); err != nil {
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return fmt.Errorf("pin migration connection: %w", err)
+	}
+	defer conn.Close()
+
+	var acquired sql.NullInt64
+	if err := conn.QueryRowContext(ctx, "SELECT GET_LOCK(?, 30)", "osis_voting_migrations").Scan(&acquired); err != nil {
 		return fmt.Errorf("acquire migration lock: %w", err)
 	}
-	if acquired != 1 {
+	if !acquired.Valid || acquired.Int64 != 1 {
 		return fmt.Errorf("could not acquire migration lock")
 	}
-	defer db.ExecContext(context.Background(), "DO RELEASE_LOCK(?)", "osis_voting_migrations")
+	defer conn.ExecContext(context.Background(), "DO RELEASE_LOCK(?)", "osis_voting_migrations")
 
-	if _, err := db.ExecContext(ctx, `
+	if _, err := conn.ExecContext(ctx, `
 		CREATE TABLE IF NOT EXISTS schema_migrations (
 			version VARCHAR(191) NOT NULL PRIMARY KEY,
 			applied_at DATETIME(3) NOT NULL
@@ -97,7 +103,7 @@ func Migrate(ctx context.Context, cfg config.DBConfig) error {
 
 	for _, name := range names {
 		var exists int
-		err := db.QueryRowContext(ctx, "SELECT 1 FROM schema_migrations WHERE version = ?", name).Scan(&exists)
+		err := conn.QueryRowContext(ctx, "SELECT 1 FROM schema_migrations WHERE version = ?", name).Scan(&exists)
 		if err == nil {
 			continue
 		}
@@ -109,10 +115,10 @@ func Migrate(ctx context.Context, cfg config.DBConfig) error {
 		if err != nil {
 			return fmt.Errorf("read migration %s: %w", name, err)
 		}
-		if _, err := db.ExecContext(ctx, string(sqlBytes)); err != nil {
+		if _, err := conn.ExecContext(ctx, string(sqlBytes)); err != nil {
 			return fmt.Errorf("apply migration %s: %w", name, err)
 		}
-		if _, err := db.ExecContext(ctx, "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)", name, time.Now().UTC()); err != nil {
+		if _, err := conn.ExecContext(ctx, "INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)", name, time.Now().UTC()); err != nil {
 			return fmt.Errorf("record migration %s: %w", name, err)
 		}
 	}

@@ -91,7 +91,7 @@ func (s *Server) handleAdminLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "invalid_credentials", "Username atau password salah.")
 		return
 	}
-	if ok, retry := s.loginLimiter.Allow("login:user:" + username); !ok {
+	if ok, retry := s.loginLimiter.Allow("login:ipuser:" + ip + ":" + username); !ok {
 		writeTooMany(w, retry, "Terlalu banyak percobaan login. Coba lagi nanti.")
 		return
 	}

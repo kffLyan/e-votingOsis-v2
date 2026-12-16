@@ -100,18 +100,20 @@ export default function ProyektorView() {
   const totalVotes =
     data?.total_votes ?? results.reduce((acc, item) => acc + item.votes, 0);
   const maxVotes = results.reduce((max, item) => Math.max(max, item.votes), 0);
-  const leadingVote =
-    maxVotes > 0 ? results.find((item) => item.votes === maxVotes) ?? null : null;
+  const leaders =
+    maxVotes > 0 ? results.filter((item) => item.votes === maxVotes) : [];
+  const isTie = leaders.length > 1;
+  const leadingVote = leaders.length === 1 ? leaders[0] : null;
   const leadingPct =
-    leadingVote && totalVotes > 0
-      ? ((leadingVote.votes / totalVotes) * 100).toFixed(1)
+    leaders.length > 0 && totalVotes > 0
+      ? ((leaders[0].votes / totalVotes) * 100).toFixed(1)
       : "0.0";
 
   const hasResults = results.length > 0;
   const columns = Math.max(results.length, 1);
 
   return (
-    <div className="flex min-h-screen flex-col justify-between bg-[#f3f6fa] px-5 py-4 text-[#1c2e4a] sm:px-8 lg:h-screen lg:overflow-hidden">
+    <div className="flex min-h-screen flex-col justify-between bg-[#f3f6fa] px-5 py-4 text-[#1c2e4a] sm:px-8">
       {/* Top Header */}
       <header className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3.5">
@@ -174,7 +176,7 @@ export default function ProyektorView() {
       )}
 
       {/* 4 Summary KPI Cards */}
-      <section className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-[12px] border border-[#e4ebf3] bg-white px-4 py-3">
           <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#6b7d96]">
             Total DPT
@@ -218,7 +220,16 @@ export default function ProyektorView() {
           <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#b45309]">
             Unggul Sementara
           </p>
-          {leadingVote ? (
+          {isTie ? (
+            <>
+              <p className="mt-0.5 text-[18px] font-extrabold leading-tight text-[#1c2e4a]">
+                Imbang ({leadingPct}%)
+              </p>
+              <p className="mt-0.5 truncate text-[11.5px] font-medium text-[#4d617d]">
+                {leaders.map((l) => `Paslon ${padNomor(l.nomor_urut)}`).join(" & ")}
+              </p>
+            </>
+          ) : leadingVote ? (
             <>
               <p className="mt-0.5 text-[18px] font-extrabold leading-tight text-[#1c2e4a]">
                 Paslon {padNomor(leadingVote.nomor_urut)} ({leadingPct}%)
@@ -273,7 +284,7 @@ export default function ProyektorView() {
             </div>
           ) : (
             <>
-              <div className="relative flex flex-1 items-end gap-3 pt-16">
+              <div className="relative flex flex-1 items-end gap-3 pt-24 sm:pt-28">
                 {/* Y-axis */}
                 <div className="flex h-[210px] w-9 shrink-0 flex-col justify-between text-right text-[11px] font-medium tabular-nums text-[#6b7d96]">
                   {Y_PERCENT_TICKS.map((t) => (
@@ -356,7 +367,7 @@ export default function ProyektorView() {
                             >
                               {isLeading && (
                                 <span className="mb-1 rounded-full bg-[#d97706] px-2 py-0.5 text-[8.5px] font-bold uppercase tracking-wider text-white shadow-xs sm:px-2.5 sm:text-[9.5px]">
-                                  Memimpin
+                                  {isTie ? "Imbang" : "Memimpin"}
                                 </span>
                               )}
                               <span

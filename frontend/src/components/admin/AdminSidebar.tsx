@@ -37,7 +37,7 @@ export default function AdminSidebar() {
     router.replace("/admin/login");
   };
 
-  const navContent = (
+  const renderNavContent = (scope: "mobile" | "desktop") => (
     <div className="flex h-full flex-col justify-between bg-[#1c2e4a] text-white">
       <div>
         {/* Brand */}
@@ -79,7 +79,7 @@ export default function AdminSidebar() {
                 >
                   {active && (
                     <motion.span
-                      layoutId="admin-sidebar-active"
+                      layoutId={`admin-sidebar-active-${scope}`}
                       transition={{ type: "spring", stiffness: 420, damping: 34 }}
                       className="absolute inset-0 rounded-[8px] bg-[#2c466d]"
                     />
@@ -160,7 +160,7 @@ export default function AdminSidebar() {
             >
               <CloseIcon className="size-5" />
             </button>
-            {navContent}
+            {renderNavContent("mobile")}
           </div>
           <div
             className="flex-1 bg-black/40"
@@ -171,7 +171,7 @@ export default function AdminSidebar() {
 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-screen lg:w-[236px] lg:shrink-0 print:hidden">
-        {navContent}
+        {renderNavContent("desktop")}
       </aside>
     </>
   );

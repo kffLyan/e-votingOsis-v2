@@ -213,6 +213,25 @@ func (s *Server) handleAdminUpdateKelas(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if oldNama != nama {
+		var linkedPaslon int
+		if err := tx.QueryRowContext(ctx,
+			`SELECT COUNT(*) FROM paslon WHERE ketua_kelas = ? OR wakil_kelas = ?`, oldNama, oldNama,
+		).Scan(&linkedPaslon); err != nil {
+			s.logError("count linked paslon for kelas update", err)
+			writeInternalError(w)
+			return
+		}
+		if linkedPaslon > 0 {
+			if err := lockMutablePaslonTx(ctx, tx); err != nil {
+				if errors.Is(err, errPaslonLocked) {
+					writeError(w, http.StatusConflict, "paslon_locked", "Nama kelas yang terhubung dengan paslon tidak dapat diubah setelah ada suara yang masuk atau pemilihan ditutup.")
+					return
+				}
+				s.logError("lock mutable paslon for kelas update", err)
+				writeInternalError(w)
+				return
+			}
+		}
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE paslon SET ketua_kelas = ?, updated_at = ? WHERE ketua_kelas = ?`, nama, now, oldNama); err != nil {
 			s.logError("update paslon ketua kelas name", err)
@@ -262,6 +281,14 @@ func (s *Server) handleAdminDeleteKelas(w http.ResponseWriter, r *http.Request) 
 	}
 	defer tx.Rollback()
 
+	// Lock order matches ballot/vote flows: election_settings -> ballot_sessions -> tokens.
+	var electionStatus string
+	if err := tx.QueryRowContext(ctx, `SELECT status FROM election_settings WHERE id = 1 FOR UPDATE`).Scan(&electionStatus); err != nil {
+		s.logError("lock election for delete kelas", err)
+		writeInternalError(w)
+		return
+	}
+
 	var nama string
 	err = tx.QueryRowContext(ctx, `SELECT nama FROM kelas WHERE id = ? FOR UPDATE`, id).Scan(&nama)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -273,19 +300,51 @@ func (s *Server) handleAdminDeleteKelas(w http.ResponseWriter, r *http.Request) 
 		writeInternalError(w)
 		return
 	}
-	var usedTokens int64
+
+	var linkedPaslon int
+	if err := tx.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM paslon WHERE ketua_kelas = ? OR wakil_kelas = ?`, nama, nama,
+	).Scan(&linkedPaslon); err != nil {
+		s.logError("count linked paslon for kelas delete", err)
+		writeInternalError(w)
+		return
+	}
+	if linkedPaslon > 0 {
+		if err := lockMutablePaslonTx(ctx, tx); err != nil {
+			if errors.Is(err, errPaslonLocked) {
+				writeError(w, http.StatusConflict, "paslon_locked", "Kelas yang terhubung dengan paslon tidak dapat dihapus setelah ada suara yang masuk atau pemilihan ditutup.")
+				return
+			}
+			s.logError("lock mutable paslon for kelas delete", err)
+			writeInternalError(w)
+			return
+		}
+	}
+
+	var usedTokens, inUseTokens int64
 	err = tx.QueryRowContext(ctx,
-		`SELECT COALESCE(SUM(CASE WHEN t.status = 'used' THEN 1 ELSE 0 END), 0)
+		`SELECT COALESCE(SUM(CASE WHEN t.status = 'used' THEN 1 ELSE 0 END), 0),
+		        COALESCE(SUM(CASE WHEN t.status = 'in_use' THEN 1 ELSE 0 END), 0)
 		 FROM token_batches b
-		 LEFT JOIN tokens t ON t.batch_id = b.id
-		 WHERE b.kelas_id = ?`, id).Scan(&usedTokens)
+		 JOIN tokens t ON t.batch_id = b.id
+		 WHERE b.kelas_id = ?
+		 FOR UPDATE`, id).Scan(&usedTokens, &inUseTokens)
 	if err != nil {
 		s.logError("count used tokens for kelas delete", err)
 		writeInternalError(w)
 		return
 	}
-	if usedTokens > 0 {
-		writeError(w, http.StatusConflict, "kelas_has_votes", "Kelas tidak dapat dihapus karena sudah memiliki suara.")
+	if usedTokens > 0 || inUseTokens > 0 {
+		writeError(w, http.StatusConflict, "kelas_has_votes", "Kelas tidak dapat dihapus karena sudah memiliki suara atau sesi voting aktif.")
+		return
+	}
+	if _, err := tx.ExecContext(ctx,
+		`DELETE bs FROM ballot_sessions bs
+		 JOIN tokens t ON t.id = bs.token_id
+		 JOIN token_batches b ON b.id = t.batch_id
+		 WHERE b.kelas_id = ?`, id); err != nil {
+		s.logError("delete ballot sessions for kelas", err)
+		writeInternalError(w)
 		return
 	}
 	res, err := tx.ExecContext(ctx,

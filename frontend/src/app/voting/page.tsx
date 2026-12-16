@@ -1,12 +1,12 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import MobileShell from "@/components/MobileShell";
 import RollingNumber from "@/components/RollingNumber";
-import { ApiError, castVote, getBallotSession } from "@/lib/api";
+import { ApiError, apiErrorMessage, castVote, getBallotSession } from "@/lib/api";
 import { useBallotCandidates } from "@/lib/useBallotCandidates";
 
 type VoteSubmitState = "idle" | "loading" | "done";
@@ -21,15 +21,35 @@ function VotingContent() {
       ? paramSelected
       : null;
 
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [userSelection, setUserSelection] = useState<{
+    param: string | null;
+    id: string;
+  } | null>(null);
   const [showConfirm, setShowConfirm] = useState(false);
   const [submitState, setSubmitState] = useState<VoteSubmitState>("idle");
   const [submitError, setSubmitError] = useState("");
+  const submittingRef = useRef(false);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Sync selected candidate with ?selected= query param (auto-select from /detail/[id], empty from /home)
+  const selectedId =
+    userSelection && userSelection.param === validParam
+      ? userSelection.id
+      : validParam;
+
+  // Reset preserved modal/submission state when /voting hides or unmounts under cacheComponents
   useEffect(() => {
-    setSelectedId(validParam);
-  }, [validParam]);
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = null;
+      }
+      submittingRef.current = false;
+      setShowConfirm(false);
+      setSubmitState("idle");
+      setSubmitError("");
+      setUserSelection(null);
+    };
+  }, []);
 
   const selectedCandidate = selectedId
     ? (candidates?.find((c) => c.id === selectedId) ?? null)
@@ -48,7 +68,8 @@ function VotingContent() {
   }, [showConfirm, isSubmitting]);
 
   const handleConfirmVote = async () => {
-    if (!selectedCandidate || isSubmitting) return;
+    if (!selectedCandidate || submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitError("");
     // Morph: idle -> loading -> emerald checkmark -> navigate
     setSubmitState("loading");
@@ -56,19 +77,20 @@ function VotingContent() {
     try {
       const session = await getBallotSession();
       if (session.status !== "active") {
-        router.replace("/status/success");
+        router.replace("/status/already-voted");
         return;
       }
 
       await castVote(selectedCandidate.paslonId, session.csrf_token);
       setSubmitState("done");
-      setTimeout(() => {
+      redirectTimerRef.current = setTimeout(() => {
+        redirectTimerRef.current = null;
         router.replace("/status/success");
       }, 420);
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === "already_voted") {
-          router.replace("/status/success");
+          router.replace("/status/already-voted");
           return;
         }
         if (
@@ -86,8 +108,9 @@ function VotingContent() {
           err.code === "validation_error" ||
           err.code === "too_many_requests"
         ) {
+          submittingRef.current = false;
           setSubmitState("idle");
-          setSubmitError(err.message);
+          setSubmitError(apiErrorMessage(err));
           return;
         }
         router.replace("/status/failed");
@@ -196,13 +219,13 @@ function VotingContent() {
                     delay: 0.08 + idx * 0.04,
                   }}
                   onClick={() => {
-                    setSelectedId(candidate.id);
+                    setUserSelection({ param: validParam, id: candidate.id });
                     setSubmitError("");
                   }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      setSelectedId(candidate.id);
+                      setUserSelection({ param: validParam, id: candidate.id });
                       setSubmitError("");
                     }
                   }}

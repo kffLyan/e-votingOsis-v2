@@ -77,13 +77,13 @@ func (s *Server) handleAdminOpenElection(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	var paslonCount int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM paslon`).Scan(&paslonCount); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM paslon WHERE status_publikasi = 'published'`).Scan(&paslonCount); err != nil {
 		s.logError("count paslon", err)
 		writeInternalError(w)
 		return
 	}
 	if paslonCount < 1 {
-		writeError(w, http.StatusUnprocessableEntity, "no_paslon", "Tambahkan minimal satu paslon sebelum membuka pemilihan.")
+		writeError(w, http.StatusUnprocessableEntity, "no_paslon", "Tambahkan atau publikasikan minimal satu paslon sebelum membuka pemilihan.")
 		return
 	}
 	now := s.now().UTC()

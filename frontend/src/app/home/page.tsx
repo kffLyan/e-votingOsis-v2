@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import MobileShell from "@/components/MobileShell";
@@ -9,20 +9,30 @@ import { useBallotCandidates } from "@/lib/useBallotCandidates";
 
 export default function HomePage() {
   const [activeDetailId, setActiveDetailId] = useState<string | null>(null);
+  const pushedDetailRef = useRef(false);
   const { candidates, error, reload } = useBallotCandidates();
 
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 360], [0, 48]);
   const heroOpacity = useTransform(scrollY, [0, 360], [1, 0.8]);
 
+  // Reset overlay when /home hides/unmounts under cacheComponents
+  useEffect(() => {
+    return () => {
+      pushedDetailRef.current = false;
+      setActiveDetailId(null);
+    };
+  }, []);
+
   // Keep browser Back button synced with Detail overlay
   useEffect(() => {
     const onPopState = () => {
       if (window.location.pathname === "/home") {
+        pushedDetailRef.current = false;
         setActiveDetailId(null);
       } else if (window.location.pathname.startsWith("/detail/")) {
         const id = window.location.pathname.replace("/detail/", "");
-        setActiveDetailId(id || "01");
+        if (id) setActiveDetailId(id);
       }
     };
     window.addEventListener("popstate", onPopState);
@@ -42,14 +52,23 @@ export default function HomePage() {
   const openDetail = (id: string) => {
     setActiveDetailId(id);
     if (typeof window !== "undefined") {
+      pushedDetailRef.current = true;
       window.history.pushState({ detailId: id }, "", `/detail/${id}`);
     }
   };
 
   const closeDetail = () => {
     setActiveDetailId(null);
-    if (typeof window !== "undefined" && window.location.pathname !== "/home") {
-      window.history.replaceState(null, "", "/home");
+    if (typeof window !== "undefined") {
+      if (
+        pushedDetailRef.current &&
+        window.location.pathname.startsWith("/detail/")
+      ) {
+        pushedDetailRef.current = false;
+        window.history.back();
+      } else if (window.location.pathname !== "/home") {
+        window.history.replaceState(null, "", "/home");
+      }
     }
   };
 

@@ -516,26 +516,67 @@ func (s *Server) handleAdminSetPaslonStatus(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	ctx := r.Context()
-	now := s.now().UTC()
-	res, err := s.db.ExecContext(ctx,
-		`UPDATE paslon SET status_publikasi = ?, updated_at = ? WHERE id = ?`, status, now, id)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
+		s.logError("begin set paslon status", err)
+		writeInternalError(w)
+		return
+	}
+	defer tx.Rollback()
+
+	if err := lockMutablePaslonTx(ctx, tx); err != nil {
+		if errors.Is(err, errPaslonLocked) {
+			writeError(w, http.StatusConflict, "paslon_locked", "Data paslon tidak dapat diubah setelah ada suara yang masuk atau pemilihan ditutup.")
+			return
+		}
+		s.logError("lock mutable paslon for status", err)
+		writeInternalError(w)
+		return
+	}
+
+	var electionStatus string
+	if err := tx.QueryRowContext(ctx, `SELECT status FROM election_settings WHERE id = 1`).Scan(&electionStatus); err != nil {
+		s.logError("read election status for paslon status", err)
+		writeInternalError(w)
+		return
+	}
+	var currentStatus string
+	err = tx.QueryRowContext(ctx, `SELECT status_publikasi FROM paslon WHERE id = ? FOR UPDATE`, id).Scan(&currentStatus)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "not_found", "Paslon tidak ditemukan.")
+		return
+	}
+	if err != nil {
+		s.logError("check paslon exists for status", err)
+		writeInternalError(w)
+		return
+	}
+	if electionStatus == "open" && status == "draft" {
+		var otherPublished int
+		if err := tx.QueryRowContext(ctx,
+			`SELECT COUNT(*) FROM paslon WHERE status_publikasi = 'published' AND id <> ?`, id,
+		).Scan(&otherPublished); err != nil {
+			s.logError("count remaining published paslon", err)
+			writeInternalError(w)
+			return
+		}
+		if otherPublished == 0 {
+			writeError(w, http.StatusUnprocessableEntity, "no_published_paslon", "Minimal satu paslon berstatus published harus tetap ada selama pemilihan berlangsung.")
+			return
+		}
+	}
+
+	now := s.now().UTC()
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE paslon SET status_publikasi = ?, updated_at = ? WHERE id = ?`, status, now, id); err != nil {
 		s.logError("update paslon status", err)
 		writeInternalError(w)
 		return
 	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		var exists uint64
-		err := s.db.QueryRowContext(ctx, `SELECT id FROM paslon WHERE id = ?`, id).Scan(&exists)
-		if errors.Is(err, sql.ErrNoRows) {
-			writeError(w, http.StatusNotFound, "not_found", "Paslon tidak ditemukan.")
-			return
-		}
-		if err != nil {
-			s.logError("check paslon exists", err)
-			writeInternalError(w)
-			return
-		}
+	if err := tx.Commit(); err != nil {
+		s.logError("commit paslon status", err)
+		writeInternalError(w)
+		return
 	}
 	p, err := s.getPaslon(ctx, id)
 	if err != nil {
@@ -573,8 +614,14 @@ func (s *Server) handleAdminDeletePaslon(w http.ResponseWriter, r *http.Request)
 		writeInternalError(w)
 		return
 	}
-	var fotoPath string
-	err = tx.QueryRowContext(ctx, `SELECT foto_path FROM paslon WHERE id = ? FOR UPDATE`, id).Scan(&fotoPath)
+	var electionStatus string
+	if err := tx.QueryRowContext(ctx, `SELECT status FROM election_settings WHERE id = 1`).Scan(&electionStatus); err != nil {
+		s.logError("read election status for delete paslon", err)
+		writeInternalError(w)
+		return
+	}
+	var fotoPath, statusPublikasi string
+	err = tx.QueryRowContext(ctx, `SELECT foto_path, status_publikasi FROM paslon WHERE id = ? FOR UPDATE`, id).Scan(&fotoPath, &statusPublikasi)
 	if errors.Is(err, sql.ErrNoRows) {
 		writeError(w, http.StatusNotFound, "not_found", "Paslon tidak ditemukan.")
 		return
@@ -583,6 +630,20 @@ func (s *Server) handleAdminDeletePaslon(w http.ResponseWriter, r *http.Request)
 		s.logError("load paslon for delete", err)
 		writeInternalError(w)
 		return
+	}
+	if electionStatus == "open" && statusPublikasi == "published" {
+		var otherPublished int
+		if err := tx.QueryRowContext(ctx,
+			`SELECT COUNT(*) FROM paslon WHERE status_publikasi = 'published' AND id <> ?`, id,
+		).Scan(&otherPublished); err != nil {
+			s.logError("count remaining published paslon on delete", err)
+			writeInternalError(w)
+			return
+		}
+		if otherPublished == 0 {
+			writeError(w, http.StatusUnprocessableEntity, "no_published_paslon", "Minimal satu paslon berstatus published harus tetap ada selama pemilihan berlangsung.")
+			return
+		}
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM paslon WHERE id = ?`, id); err != nil {
 		s.logError("delete paslon", err)

@@ -73,14 +73,19 @@ export default function StatusClient({ type }: { type: StatusType }) {
     let cancelled = false;
     getBallotSession()
       .then((session) => {
-        if (cancelled || session.status !== "voted") return;
+        if (cancelled) return;
+        if (session.status !== "voted") {
+          setVotedAt(null);
+          return;
+        }
         setVotedAt(formatWIB(session.voted_at));
       })
       .catch(() => {
-        // Session may be absent on a direct visit; keep the badge hidden.
+        if (!cancelled) setVotedAt(null);
       });
     return () => {
       cancelled = true;
+      setVotedAt(null);
     };
   }, [type]);
 

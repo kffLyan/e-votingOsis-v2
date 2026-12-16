@@ -10,6 +10,7 @@ interface SearchableKelasSelectProps {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  disabled?: boolean;
 }
 
 export default function SearchableKelasSelect({
@@ -17,6 +18,7 @@ export default function SearchableKelasSelect({
   value,
   onChange,
   placeholder = "Pilih kelas...",
+  disabled = false,
 }: SearchableKelasSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -49,8 +51,9 @@ export default function SearchableKelasSelect({
     <div ref={containerRef} className="relative">
       <button
         type="button"
+        disabled={disabled}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-[38px] w-full cursor-pointer items-center justify-between rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left text-[13px] transition hover:border-[#94a3b8] focus:border-[#1c2e4a] focus:outline-none focus:ring-2 focus:ring-[#1c2e4a]/15"
+        className="flex h-[38px] w-full cursor-pointer items-center justify-between rounded-[10px] border border-[#cbd5e1] bg-white px-3 text-left text-[13px] transition hover:border-[#94a3b8] focus:border-[#1c2e4a] focus:outline-none focus:ring-2 focus:ring-[#1c2e4a]/15 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span className={value ? "text-[#0f172a]" : "text-[#94a3b8]"}>
           {value || placeholder}
@@ -74,6 +77,19 @@ export default function SearchableKelasSelect({
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (filtered.length > 0) {
+                      onChange(filtered[0].nama);
+                      setOpen(false);
+                      setQuery("");
+                    }
+                  } else if (e.key === "Escape") {
+                    e.preventDefault();
+                    setOpen(false);
+                  }
+                }}
                 placeholder="Cari kelas..."
                 className="h-[32px] w-full rounded-[8px] bg-[#f8fafc] pl-8 pr-2.5 text-[12px] text-[#0f172a] placeholder:text-[#94a3b8] focus:outline-none"
               />
