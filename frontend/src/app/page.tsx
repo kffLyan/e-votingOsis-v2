@@ -20,6 +20,7 @@ export default function LoginPage() {
   const [submitState, setSubmitState] = useState<SubmitState>("idle");
   const inputRef = useRef<HTMLInputElement | null>(null);
   const autoSubmitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const submittingRef = useRef(false);
 
   const filledCount = token.length;
@@ -31,12 +32,31 @@ export default function LoginPage() {
       clearTimeout(autoSubmitTimerRef.current);
       autoSubmitTimerRef.current = null;
     }
+    if (navTimerRef.current) {
+      clearTimeout(navTimerRef.current);
+      navTimerRef.current = null;
+    }
     submittingRef.current = false;
     setToken("");
     setError("");
     setSubmitState("idle");
     setShakeKey(0);
   };
+
+  // Reset preserved state only after "/" hides/unmounts (Next.js cacheComponents),
+  // so the green checkmark button never snaps back to "Masuk" during navigation.
+  useEffect(() => {
+    router.prefetch("/guide");
+    return () => {
+      if (navTimerRef.current) {
+        clearTimeout(navTimerRef.current);
+        navTimerRef.current = null;
+      }
+      if (submittingRef.current) {
+        resetForm();
+      }
+    };
+  }, [router]);
 
   const submitToken = async (code: string) => {
     if (submittingRef.current) return;
@@ -49,27 +69,27 @@ export default function LoginPage() {
     inputRef.current?.blur();
     setError("");
     setSubmitState("loading");
+    const minLoading = new Promise((resolve) => setTimeout(resolve, 480));
 
     try {
       const session = await redeemToken(code);
       if (session.status !== "active") {
-        resetForm();
         router.replace("/status/already-voted");
         return;
       }
+      await minLoading;
       setSubmitState("success");
-      setTimeout(() => {
-        resetForm();
+      navTimerRef.current = setTimeout(() => {
+        navTimerRef.current = null;
         router.push("/guide");
       }, 420);
     } catch (err) {
-      submittingRef.current = false;
-
       if (err instanceof ApiError && err.code === "token_used") {
-        resetForm();
         router.replace("/status/already-voted");
         return;
       }
+
+      submittingRef.current = false;
 
       if (err instanceof ApiError && err.code === "invalid_token") {
         setToken("");
