@@ -72,8 +72,8 @@ func (s *Server) handleAdminOpenElection(w http.ResponseWriter, r *http.Request)
 		writeInternalError(w)
 		return
 	}
-	if status != "draft" {
-		writeError(w, http.StatusConflict, "invalid_state", "Pemilihan sudah dibuka atau sudah ditutup.")
+	if status == "open" {
+		writeError(w, http.StatusConflict, "invalid_state", "Pemilihan sudah dibuka.")
 		return
 	}
 	var paslonCount int

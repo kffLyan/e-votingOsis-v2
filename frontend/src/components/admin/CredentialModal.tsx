@@ -20,6 +20,8 @@ interface CredentialModalProps {
 
 type FilterTab = "semua" | "tersedia" | "terpakai";
 
+const TOKENS_PER_PAGE = 45;
+
 const STATUS_LABEL: Record<AdminKelasToken["status"], string> = {
   unused: "Tersedia",
   in_use: "Sedang Dipakai",
@@ -107,9 +109,32 @@ export default function CredentialModal({
 
   if (!kelas) return null;
 
+  const handlePrint = () => {
+    const safeKelas = kelas.nama.replace(/[/\\:*?"<>|]+/g, "-").trim();
+    const filterSuffix =
+      filter === "tersedia"
+        ? " (Tersedia)"
+        : filter === "terpakai"
+        ? " (Terpakai)"
+        : "";
+    const prevTitle = document.title;
+    document.title = `Token OSIS - ${safeKelas}${filterSuffix}`;
+    window.addEventListener(
+      "afterprint",
+      () => {
+        document.title = prevTitle;
+      },
+      { once: true }
+    );
+    window.print();
+  };
+
   const availableCount = tokens.filter((t) => t.status === "unused").length;
   const usedCount = tokens.filter((t) => t.status === "used").length;
-  const totalPages = Math.max(1, Math.ceil(filteredTokens.length / 40));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredTokens.length / TOKENS_PER_PAGE)
+  );
   const printDisabled =
     loading || Boolean(error) || filteredTokens.length === 0;
 
@@ -280,8 +305,8 @@ export default function CredentialModal({
         {/* Footer */}
         <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-[#e2e8f0] pt-4 sm:flex-row sm:items-center">
           <p className="text-[12px] text-[#64748b]">
-            Format cetak A4 otomatis terbagi 4 kolom dengan garis putus-putus siap
-            potong untuk panitia TPS.
+            Format cetak A4 otomatis terbagi 5 kolom (maks. 45 token per lembar
+            HVS) dengan garis putus-putus siap potong untuk panitia TPS.
           </p>
           <div className="flex w-full items-center justify-end gap-3 sm:w-auto">
             <button
@@ -294,7 +319,7 @@ export default function CredentialModal({
             <button
               type="button"
               disabled={printDisabled}
-              onClick={() => window.print()}
+              onClick={handlePrint}
               className="inline-flex h-[40px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#1c2e4a] px-6 text-[13px] font-semibold text-white transition hover:bg-[#263d61] disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[210px]"
             >
               <DownloadIcon className="size-4" />
@@ -304,52 +329,53 @@ export default function CredentialModal({
         </div>
       </div>
 
-      {/* Dedicated A4 Cut-Ready Print Sheet (40 cards per page: 4 cols x 10 rows) */}
+      {/* Dedicated A4 Cut-Ready Print Sheet (45 cards per page: 5 cols x 9 rows) */}
       {!loading && !error && filteredTokens.length > 0 && (
         <div className="hidden print:block print:text-black">
           {Array.from({ length: totalPages }, (_, pageIndex) => {
             const pageTokens = filteredTokens.slice(
-              pageIndex * 40,
-              (pageIndex + 1) * 40
+              pageIndex * TOKENS_PER_PAGE,
+              (pageIndex + 1) * TOKENS_PER_PAGE
             );
             return (
               <div
                 key={`print-page-${pageIndex}`}
-                className="flex h-[297mm] flex-col justify-between p-[10mm] print:break-after-page last:print:break-after-auto"
+                className="flex h-[296mm] w-[210mm] flex-col justify-between overflow-hidden p-[8mm] print:break-after-page last:print:break-after-auto"
               >
-                <div>
-                  <div className="border-b-[1.5px] border-black pb-2 text-center">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#334155]">
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <div className="border-b-[1.5px] border-black pb-1.5 text-center">
+                    <p className="text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#334155]">
                       KPU OSIS SMK BUDI BAKTI CIWIDEY
                     </p>
-                    <h2 className="mt-0.5 text-[18px] font-bold uppercase tracking-tight text-black">
+                    <h2 className="mt-0.5 text-[16px] font-bold uppercase tracking-tight text-black">
                       KARTU TOKEN PIN PEMILIHAN OSIS
                     </h2>
-                    <p className="mt-0.5 text-[12px] font-bold text-black">
+                    <p className="mt-0.5 text-[11px] font-bold text-black">
                       Kelas: {kelas.nama} &bull; Masa Bakti 2027/2028
                       {totalPages > 1 ? ` • Halaman ${pageIndex + 1}/${totalPages}` : ""}
                     </p>
-                    <p className="mt-0.5 text-[9.5px] text-[#475569]">
+                    <p className="mt-0.5 text-[9px] text-[#475569]">
                       PENTING: Dokumen bersifat RAHASIA. Potong dan bagikan setiap
                       kotak PIN kepada {kelas.tingkat === "Guru" ? "guru" : "siswa"}.
                       Setiap PIN berlaku 1 kali.
                     </p>
                   </div>
 
-                  <div className="mt-3 grid grid-cols-4 gap-2">
+                  <div className="mt-2.5 grid flex-1 grid-cols-5 grid-rows-9 gap-2">
                     {pageTokens.map((token, idx) => {
-                      const globalIndex = pageIndex * 40 + idx + 1;
+                      const globalIndex =
+                        pageIndex * TOKENS_PER_PAGE + idx + 1;
                       return (
                         <div
                           key={`print-${token.id}`}
-                          className="flex break-inside-avoid flex-col items-center justify-center border border-dashed border-[#94a3b8] px-2 py-2.5 text-center"
+                          className="flex h-full break-inside-avoid flex-col items-center justify-center border border-dashed border-[#94a3b8] px-2 py-2.5 text-center"
                         >
-                          <span className="text-[9px] font-medium uppercase tracking-wider text-[#64748b]">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#475569]">
                             {kelas.tingkat === "Guru"
                               ? `GURU ${globalIndex}`
                               : `SISWA ${globalIndex}`}
                           </span>
-                          <span className="mt-1 font-mono text-[15px] font-bold tracking-[0.14em] text-black">
+                          <span className="mt-1 font-mono text-[18px] font-bold tracking-[0.14em] text-black">
                             {token.pin || "—"}
                           </span>
                         </div>
@@ -358,7 +384,7 @@ export default function CredentialModal({
                   </div>
                 </div>
 
-                <p className="pt-2 text-center text-[9.5px] italic text-[#64748b]">
+                <p className="pt-1.5 text-center text-[9px] italic text-[#64748b]">
                   OSIS Voting System - SMK Budi Bakti Ciwidey
                 </p>
               </div>

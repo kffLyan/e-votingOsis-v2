@@ -53,6 +53,24 @@ export default function BeritaAcaraModal({
     ? hariTanggal.slice(hariTanggal.indexOf(",") + 1).trim()
     : hariTanggal;
 
+  const handlePrint = () => {
+    const now = new Date();
+    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}-${String(now.getDate()).padStart(2, "0")}`;
+    const prevTitle = document.title;
+    document.title = `Berita Acara E-Voting OSIS - ${dateStr}`;
+    window.addEventListener(
+      "afterprint",
+      () => {
+        document.title = prevTitle;
+      },
+      { once: true }
+    );
+    window.print();
+  };
+
   const documentContent = (
     <div className="bg-white font-[family-name:Georgia,'Times_New_Roman',serif] text-black">
       {/* Kop Surat */}
@@ -338,7 +356,7 @@ export default function BeritaAcaraModal({
               </button>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handlePrint}
                 className="inline-flex h-[40px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-[10px] bg-[#1c2e4a] px-4 text-[13px] font-semibold text-white hover:bg-[#263d61]"
               >
                 <DownloadIcon className="size-4" />

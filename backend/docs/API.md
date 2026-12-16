@@ -412,7 +412,7 @@ Saat SSE terputus, browser `EventSource` mencoba reconnect otomatis; sebagai cad
 
 #### `POST /api/admin/election/open`
 
-Hanya dari status `draft`; minimal harus ada 1 paslon.
+Membuka pemilihan dari status `draft` atau membuka kembali dari status `closed`; minimal harus ada 1 paslon.
 
 ```json
 { "election": { "title": "...", "status": "open", "opened_at": "...", "closed_at": null } }
@@ -422,7 +422,7 @@ Error: `409 invalid_state`, `422 no_paslon`.
 
 #### `POST /api/admin/election/close`
 
-Hanya dari status `open`; bersifat final (tidak bisa dibuka kembali lewat API).
+Menutup pemilihan dari status `open` (dapat dibuka kembali lewat `POST /api/admin/election/open`).
 
 ```json
 { "election": { "title": "...", "status": "closed", "opened_at": "...", "closed_at": "..." } }

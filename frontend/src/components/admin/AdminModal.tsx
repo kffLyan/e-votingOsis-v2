@@ -40,7 +40,7 @@ export default function AdminModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px] print:static print:bg-white print:p-0 print:backdrop-blur-none"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px] print:static print:block print:bg-white print:p-0 print:backdrop-blur-none"
           onClick={onClose}
         >
           <motion.div
@@ -51,7 +51,7 @@ export default function AdminModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 10 }}
             transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative max-h-[92vh] w-full ${maxWidthClass} overflow-y-auto rounded-[20px] border border-[#e4ebf3] bg-white p-4 shadow-[0px_20px_50px_rgba(15,23,42,0.2)] sm:p-7 print:max-h-none print:max-w-none print:overflow-visible print:rounded-none print:border-none print:p-0 print:shadow-none`}
+            className={`relative max-h-[92vh] w-full ${maxWidthClass} overflow-y-auto rounded-[20px] border border-[#e4ebf3] bg-white p-4 shadow-[0px_20px_50px_rgba(15,23,42,0.2)] sm:p-7 print:max-h-none print:max-w-none print:overflow-visible print:rounded-none print:border-none print:p-0 print:shadow-none print:!transform-none print:!opacity-100`}
             onClick={(e) => e.stopPropagation()}
           >
             <button

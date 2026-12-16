@@ -4,7 +4,9 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import BeritaAcaraModal from "@/components/admin/BeritaAcaraModal";
-import ElectionStatusCard from "@/components/admin/ElectionStatusCard";
+import ElectionStatusCard, {
+  ElectionToggleControl,
+} from "@/components/admin/ElectionStatusCard";
 import StatCard from "@/components/admin/StatCard";
 import { AdminErrorCard, AdminLoadingCard } from "@/components/admin/AdminStates";
 import { useAdminDashboard } from "@/components/admin/useAdminDashboard";
@@ -100,6 +102,15 @@ export default function AdminDashboardPage() {
         </p>
       </div>
       <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+        {data && (
+          <ElectionToggleControl
+            election={data.election}
+            totalPaslon={data.total_paslon}
+            totalVotes={data.total_votes}
+            tokensAffected={data.tokens.used + data.tokens.in_use}
+            onChanged={refresh}
+          />
+        )}
         <Link
           href="/admin/proyektor"
           className="inline-flex h-[38px] flex-1 items-center justify-center gap-2 rounded-[10px] border border-[#cbd5e1] bg-white px-4 text-[13px] font-semibold text-[#1c2e4a] transition hover:border-[#1c2e4a] hover:bg-[#f7f9fc] sm:flex-initial"
@@ -135,9 +146,6 @@ export default function AdminDashboardPage() {
             <ElectionStatusCard
               election={data.election}
               totalPaslon={data.total_paslon}
-              totalVotes={data.total_votes}
-              tokensAffected={data.tokens.used + data.tokens.in_use}
-              onChanged={refresh}
             />
 
             {/* Top 4 Stat Cards */}

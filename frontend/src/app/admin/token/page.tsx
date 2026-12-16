@@ -143,37 +143,36 @@ export default function AdminTokenPage() {
   const initialError = Boolean(error) && kelasList.length === 0 && !loading;
 
   return (
-    <div className="space-y-6">
-      <AdminPageHeader
-        title="Manajemen Token"
-        subtitle="Kelola, buat, dan cetak kartu PIN 6-digit siap potong untuk setiap kelas."
-      />
-
-      {initialLoading ? (
-        <AdminLoadingCard label="Memuat data token..." />
-      ) : initialError ? (
-        <AdminErrorCard
-          message={error ?? "Gagal memuat data token."}
-          onRetry={reload}
+    <div className="space-y-6 print:space-y-0">
+      <div className={detailKelas ? "space-y-6 print:hidden" : "space-y-6"}>
+        <AdminPageHeader
+          title="Manajemen Token"
+          subtitle="Kelola, buat, dan cetak kartu PIN 6-digit siap potong untuk setiap kelas."
         />
-      ) : (
-        <>
-          {error && (
-            <div className="flex flex-col items-start justify-between gap-2 rounded-[12px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[12.5px] font-medium text-[#b91c1c] sm:flex-row sm:items-center">
-              <span>{error}</span>
-              <button
-                type="button"
-                onClick={reload}
-                className="cursor-pointer text-[12px] font-semibold underline underline-offset-2"
-              >
-                Coba Lagi
-              </button>
-            </div>
-          )}
 
-          <div
-            className={detailKelas ? "space-y-6 print:hidden" : "space-y-6"}
-          >
+        {initialLoading ? (
+          <AdminLoadingCard label="Memuat data token..." />
+        ) : initialError ? (
+          <AdminErrorCard
+            message={error ?? "Gagal memuat data token."}
+            onRetry={reload}
+          />
+        ) : (
+          <>
+            {error && (
+              <div className="flex flex-col items-start justify-between gap-2 rounded-[12px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[12.5px] font-medium text-[#b91c1c] sm:flex-row sm:items-center">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  onClick={reload}
+                  className="cursor-pointer text-[12px] font-semibold underline underline-offset-2"
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            )}
+
+            <div className="space-y-6">
             {/* 3 Stat Cards: Total Token Dibuat, Belum Digunakan, Sudah Digunakan */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <StatCard
@@ -414,6 +413,7 @@ export default function AdminTokenPage() {
           </div>
         </>
       )}
+      </div>
 
       {/* Modal: Buat Token */}
       <AdminModal

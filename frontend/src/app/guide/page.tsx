@@ -15,7 +15,7 @@ const STEPS = [
         Pada halaman Beranda, tekan kartu atau tombol{" "}
         <strong className="font-semibold text-[#17253a]">Lihat Detail</strong>{" "}
         untuk melihat profil setiap pasangan calon, termasuk nama lengkap, visi,
-        misi, dan program kerja.
+        dan misi.
       </>
     ),
   },

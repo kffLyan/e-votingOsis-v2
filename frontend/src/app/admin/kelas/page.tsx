@@ -181,66 +181,65 @@ export default function AdminKelasPage() {
   const initialError = Boolean(error) && kelasList.length === 0 && !loading;
 
   return (
-    <div className="space-y-6">
-      <AdminPageHeader
-        title="Data Kelas"
-        subtitle="Kelola daftar kelas, tingkat, dan jumlah PIN yang sudah dibuat."
-      />
-
-      {initialLoading ? (
-        <AdminLoadingCard label="Memuat data kelas..." />
-      ) : initialError ? (
-        <AdminErrorCard
-          message={error ?? "Gagal memuat data kelas."}
-          onRetry={reload}
+    <div className="space-y-6 print:space-y-0">
+      <div
+        className={credentialTarget ? "space-y-6 print:hidden" : "space-y-6"}
+      >
+        <AdminPageHeader
+          title="Data Kelas"
+          subtitle="Kelola daftar kelas, tingkat, dan jumlah PIN yang sudah dibuat."
         />
-      ) : (
-        <>
-          {/* 4 Stat Cards (Tanpa jurusan / tanpa per 40) */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              title="Total Kelas"
-              value={kelasList.length}
-              subtitle="Rombongan belajar terdaftar"
-              tone="navy"
-            />
-            <StatCard
-              title="Total PIN Dibuat"
-              value={totalPinDibuat.toLocaleString("id-ID")}
-              subtitle="Akumulasi seluruh kelas"
-            />
-            <StatCard
-              title="Sudah Ada PIN"
-              value={kelasSudahPin}
-              subtitle="Kelas siap voting"
-              tone="green"
-            />
-            <StatCard
-              title="Belum Ada PIN"
-              value={kelasBelumPin}
-              subtitle="Perlu dibuatkan PIN"
-              tone="amber"
-            />
-          </div>
 
-          {error && (
-            <div className="flex flex-col items-start justify-between gap-2 rounded-[12px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[12.5px] font-medium text-[#b91c1c] sm:flex-row sm:items-center">
-              <span>{error}</span>
-              <button
-                type="button"
-                onClick={reload}
-                className="cursor-pointer text-[12px] font-semibold underline underline-offset-2"
-              >
-                Coba Lagi
-              </button>
+        {initialLoading ? (
+          <AdminLoadingCard label="Memuat data kelas..." />
+        ) : initialError ? (
+          <AdminErrorCard
+            message={error ?? "Gagal memuat data kelas."}
+            onRetry={reload}
+          />
+        ) : (
+          <>
+            {/* 4 Stat Cards (Tanpa jurusan / tanpa per 40) */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard
+                title="Total Kelas"
+                value={kelasList.length}
+                subtitle="Rombongan belajar terdaftar"
+                tone="navy"
+              />
+              <StatCard
+                title="Total PIN Dibuat"
+                value={totalPinDibuat.toLocaleString("id-ID")}
+                subtitle="Akumulasi seluruh kelas"
+              />
+              <StatCard
+                title="Sudah Ada PIN"
+                value={kelasSudahPin}
+                subtitle="Kelas siap voting"
+                tone="green"
+              />
+              <StatCard
+                title="Belum Ada PIN"
+                value={kelasBelumPin}
+                subtitle="Perlu dibuatkan PIN"
+                tone="amber"
+              />
             </div>
-          )}
 
-          <div
-            className={
-              credentialTarget ? "space-y-6 print:hidden" : "space-y-6"
-            }
-          >
+            {error && (
+              <div className="flex flex-col items-start justify-between gap-2 rounded-[12px] border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-[12.5px] font-medium text-[#b91c1c] sm:flex-row sm:items-center">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  onClick={reload}
+                  className="cursor-pointer text-[12px] font-semibold underline underline-offset-2"
+                >
+                  Coba Lagi
+                </button>
+              </div>
+            )}
+
+            <div className="space-y-6">
             {/* Main Card */}
             <div className="rounded-[14px] border border-[#e4ebf3] bg-white p-5 sm:p-6">
               {/* Toolbar (single line on desktop) */}
@@ -502,6 +501,7 @@ export default function AdminKelasPage() {
           </div>
         </>
       )}
+      </div>
 
       {/* Modal: Tambah Kelas Baru (Auto-detect Tingkat / Guru) */}
       <AdminModal
