@@ -99,6 +99,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/admin/events", s.adminAuth(s.handleAdminEvents))
 	s.mux.HandleFunc("POST /api/admin/election/open", s.adminAuth(s.handleAdminOpenElection))
 	s.mux.HandleFunc("POST /api/admin/election/close", s.adminAuth(s.handleAdminCloseElection))
+	s.mux.HandleFunc("POST /api/admin/election/reset-votes", s.adminAuth(s.handleAdminResetVotes))
 	s.mux.HandleFunc("GET /api/admin/paslon", s.adminAuth(s.handleAdminListPaslon))
 	s.mux.HandleFunc("POST /api/admin/paslon", s.adminAuth(s.handleAdminCreatePaslon))
 	s.mux.HandleFunc("PUT /api/admin/paslon/{id}", s.adminAuth(s.handleAdminUpdatePaslon))

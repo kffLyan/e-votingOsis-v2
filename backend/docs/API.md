@@ -430,6 +430,37 @@ Hanya dari status `open`; bersifat final (tidak bisa dibuka kembali lewat API).
 
 Error: `409 invalid_state`.
 
+#### `POST /api/admin/election/reset-votes`
+
+Menghapus **semua** suara dan mengembalikan pemilihan ke status `draft` agar bisa dibuka ulang. Tersedia dari status `draft`, `open`, maupun `closed`.
+
+Body wajib berisi frasa konfirmasi persis `RESET SUARA` (case-sensitive, spasi di awal/akhir diabaikan):
+
+```json
+{ "confirmation": "RESET SUARA" }
+```
+
+Efek dalam satu transaksi:
+
+- Semua baris `votes` dihapus.
+- Semua `ballot_sessions` dihapus (sesi voting siswa yang masih aktif menjadi tidak berlaku; cookie siswa akan menghasilkan `401 ballot_session_expired`).
+- Token berstatus `used` atau `in_use` dikembalikan ke `unused` (`used_at` dan `reserved_until` dikosongkan). Token `revoked` tetap `revoked`.
+- `election_settings` menjadi `status = 'draft'`, `opened_at = NULL`, `closed_at = NULL`.
+- Paslon, kelas, batch token, dan token (hash/PIN terenkripsi) tidak diubah.
+- Dicatat di audit log sebagai `votes_reset` dengan metadata `votes_deleted`, `tokens_reset`, dan `previous_election_status`, lalu dashboard SSE di-broadcast ulang.
+
+Response `200`:
+
+```json
+{
+  "votes_deleted": 12,
+  "tokens_reset": 10,
+  "election": { "title": "...", "status": "draft", "opened_at": null, "closed_at": null }
+}
+```
+
+Error: `422 confirmation_mismatch`, `403 csrf_invalid`.
+
 ### Master data paslon
 
 Perubahan paslon (create/update/delete/upload foto) hanya diizinkan selama **belum ada suara yang masuk** dan pemilihan belum ditutup. Setelah vote pertama tercatat atau status `closed`, backend mengembalikan `409 paslon_locked`. Pengecualian: `POST /api/admin/paslon/{id}/status` tetap diizinkan kapan saja untuk mengatur publikasi.
@@ -616,7 +647,7 @@ Error: `404 not_found`.
 }
 ```
 
-Action yang dicatat: `admin_login_success`, `admin_login_failed`, `admin_logout`, `paslon_created`, `paslon_updated`, `paslon_photo_updated`, `paslon_status_updated`, `paslon_deleted`, `kelas_created`, `kelas_updated`, `kelas_deleted`, `tokens_generated`, `token_batch_revoked`, `election_opened`, `election_closed`, `admin_created`, `admin_password_reset`.
+Action yang dicatat: `admin_login_success`, `admin_login_failed`, `admin_logout`, `paslon_created`, `paslon_updated`, `paslon_photo_updated`, `paslon_status_updated`, `paslon_deleted`, `kelas_created`, `kelas_updated`, `kelas_deleted`, `tokens_generated`, `token_batch_revoked`, `election_opened`, `election_closed`, `votes_reset`, `admin_created`, `admin_password_reset`.
 
 Log tidak pernah memuat password, token plaintext, cookie, atau pilihan suara siswa.
 

@@ -5,10 +5,17 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { useAdmin } from "./AdminContext";
 import AdminModal from "./AdminModal";
-import { CheckIcon, LockIcon, PlayIcon, WarningIcon } from "./AdminIcons";
+import {
+  CheckIcon,
+  LockIcon,
+  PlayIcon,
+  TrashIcon,
+  WarningIcon,
+} from "./AdminIcons";
 import {
   adminCloseElection,
   adminOpenElection,
+  adminResetVotes,
   apiErrorMessage,
   formatWIB,
   type AdminDashboard,
@@ -17,9 +24,13 @@ import {
 type ElectionStatus = AdminDashboard["election"]["status"];
 type ElectionAction = "open" | "close";
 
+const RESET_CONFIRMATION = "RESET SUARA";
+
 interface ElectionStatusCardProps {
   election: AdminDashboard["election"];
   totalPaslon: number;
+  totalVotes: number;
+  tokensAffected: number;
   onChanged: () => void;
 }
 
@@ -55,13 +66,15 @@ const STATUS_META: Record<
     dotClass: "bg-[#64748b]",
     iconWrapClass: "bg-[#f1f5f9] text-[#475569]",
     description:
-      "Pemilihan telah ditutup. Perolehan suara bersifat final dan tidak dapat diubah.",
+      "Pemilihan telah ditutup. Perolehan suara bersifat final sampai panitia melakukan reset suara.",
   },
 };
 
 export default function ElectionStatusCard({
   election,
   totalPaslon,
+  totalVotes,
+  tokensAffected,
   onChanged,
 }: ElectionStatusCardProps) {
   const { csrfToken, handleAuthError, showToast } = useAdmin();
@@ -70,6 +83,9 @@ export default function ElectionStatusCard({
   );
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState("");
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetInput, setResetInput] = useState("");
+  const [resetError, setResetError] = useState("");
 
   const meta = STATUS_META[election.status];
   const openedLabel = election.opened_at ? formatWIB(election.opened_at) : null;
@@ -77,6 +93,9 @@ export default function ElectionStatusCard({
   const isOpenAction = pendingAction === "open";
   const canOpen = election.status === "draft" && totalPaslon > 0;
   const canClose = election.status === "open";
+  const hasResettableState =
+    election.status !== "draft" || totalVotes > 0 || tokensAffected > 0;
+  const resetConfirmed = resetInput.trim() === RESET_CONFIRMATION;
 
   const openConfirm = (action: ElectionAction) => {
     if (action === "open" && !canOpen) return;
@@ -114,6 +133,43 @@ export default function ElectionStatusCard({
         return;
       }
       setActionError(apiErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openReset = () => {
+    if (!hasResettableState) return;
+    setResetInput("");
+    setResetError("");
+    setResetOpen(true);
+    onChanged();
+  };
+
+  const closeReset = () => {
+    if (submitting) return;
+    setResetOpen(false);
+    setResetError("");
+  };
+
+  const handleReset = async () => {
+    if (submitting || !resetConfirmed) return;
+    setSubmitting(true);
+    setResetError("");
+    try {
+      const res = await adminResetVotes(resetInput.trim(), csrfToken);
+      setResetOpen(false);
+      showToast(
+        `Semua suara berhasil direset (${res.votes_deleted} suara dihapus)`,
+        "warning"
+      );
+      onChanged();
+    } catch (err) {
+      if (handleAuthError(err)) {
+        setResetOpen(false);
+        return;
+      }
+      setResetError(apiErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
@@ -212,6 +268,22 @@ export default function ElectionStatusCard({
                 <span>Tutup Pemilihan</span>
               </motion.button>
             )}
+
+            <motion.button
+              type="button"
+              whileTap={hasResettableState ? { scale: 0.97 } : undefined}
+              onClick={openReset}
+              disabled={!hasResettableState}
+              title={
+                hasResettableState
+                  ? "Hapus semua suara dan kembalikan pemilihan ke status Belum Dibuka"
+                  : "Belum ada suara atau status pemilihan yang perlu direset"
+              }
+              className="inline-flex h-[34px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-[10px] border border-[#fecaca] bg-white px-4 text-[12.5px] font-semibold text-[#b91c1c] transition hover:bg-[#fef2f2] disabled:cursor-not-allowed disabled:opacity-50 lg:w-auto"
+            >
+              <TrashIcon className="size-3.5" />
+              <span>Reset Suara</span>
+            </motion.button>
           </div>
         </div>
       </section>
@@ -279,6 +351,112 @@ export default function ElectionStatusCard({
                 : isOpenAction
                 ? "Ya, Buka Pemilihan"
                 : "Ya, Tutup Pemilihan"}
+            </button>
+          </div>
+        </div>
+      </AdminModal>
+
+      <AdminModal
+        open={resetOpen}
+        onClose={closeReset}
+        maxWidthClass="max-w-[500px]"
+      >
+        <div className="flex flex-col items-center pt-2 text-center">
+          <div className="flex h-[56px] w-[56px] items-center justify-center rounded-[14px] bg-[#fee2e2] text-[#b91c1c]">
+            <WarningIcon className="size-7" />
+          </div>
+          <h2 className="mt-4 text-[22px] font-bold text-[#0f172a]">
+            Reset Semua Suara?
+          </h2>
+          <p className="mt-2 max-w-[420px] text-[13px] leading-relaxed text-[#64748b]">
+            Tindakan ini tidak dapat dibatalkan. Seluruh data suara akan dihapus
+            dan pemilihan dimulai ulang dari status Belum Dibuka.
+          </p>
+
+          <ul className="mt-4 w-full space-y-1.5 rounded-[10px] border border-[#fecaca] bg-[#fef2f2] p-3.5 text-left text-[12.5px] leading-relaxed text-[#7f1d1d]">
+            <li className="flex gap-2">
+              <span aria-hidden="true">•</span>
+              <span>
+                <span className="font-semibold">
+                  {totalVotes.toLocaleString("id-ID")}
+                </span>{" "}
+                suara akan dihapus permanen.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span aria-hidden="true">•</span>
+              <span>
+                <span className="font-semibold">
+                  {tokensAffected.toLocaleString("id-ID")}
+                </span>{" "}
+                token yang terpakai atau sedang dipesan akan kembali tersedia.
+                Token yang dicabut tetap dicabut.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span aria-hidden="true">•</span>
+              <span>
+                Pemilihan kembali ke status{" "}
+                <span className="font-semibold">Belum Dibuka</span> (draft).
+                Paslon, kelas, dan token tidak dihapus.
+              </span>
+            </li>
+          </ul>
+
+          <div className="mt-5 w-full text-left">
+            <label
+              htmlFor="reset-votes-confirmation"
+              className="block text-[12.5px] font-semibold text-[#0f172a]"
+            >
+              Ketik{" "}
+              <span className="rounded-[6px] bg-[#fef2f2] px-1.5 py-0.5 font-mono text-[#b91c1c]">
+                {RESET_CONFIRMATION}
+              </span>{" "}
+              untuk menyetujui reset data suara
+            </label>
+            <input
+              id="reset-votes-confirmation"
+              type="text"
+              autoComplete="off"
+              autoFocus
+              disabled={submitting}
+              value={resetInput}
+              onChange={(e) => setResetInput(e.target.value)}
+              placeholder={RESET_CONFIRMATION}
+              className="mt-2 h-[40px] w-full rounded-[10px] border border-[#cbd5e1] bg-white px-3.5 font-mono text-[13px] text-[#0f172a] placeholder:font-sans placeholder:text-[#94a3b8] focus:border-[#b91c1c] focus:outline-none focus:ring-2 focus:ring-[#b91c1c]/15 disabled:opacity-60"
+            />
+            {resetInput.trim() && !resetConfirmed && (
+              <p className="mt-1.5 text-[11.5px] text-[#b45309]">
+                Teks belum sesuai. Ketik persis {RESET_CONFIRMATION}.
+              </p>
+            )}
+          </div>
+
+          {resetError && (
+            <p
+              role="alert"
+              className="mt-4 w-full rounded-[10px] border border-[#fecaca] bg-[#fef2f2] px-3.5 py-2.5 text-[12px] font-medium text-[#b91c1c]"
+            >
+              {resetError}
+            </p>
+          )}
+
+          <div className="mt-6 flex w-full items-center gap-3">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={closeReset}
+              className="h-[40px] w-[120px] cursor-pointer rounded-[10px] border border-[#cbd5e1] bg-white text-[13px] font-semibold text-[#334155] transition hover:bg-[#f8fafc] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Batal
+            </button>
+            <button
+              type="button"
+              disabled={submitting || !resetConfirmed}
+              onClick={handleReset}
+              className="h-[40px] flex-1 cursor-pointer rounded-[10px] bg-[#b91c1c] text-[13px] font-semibold text-white transition hover:bg-[#991b1b] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {submitting ? "Mereset..." : "Ya, Reset Semua Suara"}
             </button>
           </div>
         </div>

@@ -217,6 +217,7 @@ func (s *Server) handleBallotCreateSession(w http.ResponseWriter, r *http.Reques
 	}
 
 	s.setSessionCookie(w, ballotCookieName, ballotCookiePath, sessionRaw, expiresAt, s.cfg.BallotSessionTTL)
+	s.publishDashboard()
 	writeJSON(w, http.StatusOK, map[string]any{
 		"status":     "active",
 		"csrf_token": csrfToken,

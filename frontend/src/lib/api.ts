@@ -423,6 +423,21 @@ export function adminCloseElection(
   );
 }
 
+export function adminResetVotes(
+  confirmation: string,
+  csrfToken: string
+): Promise<{
+  votes_deleted: number;
+  tokens_reset: number;
+  election: AdminElection;
+}> {
+  return adminRequest("/api/admin/election/reset-votes", {
+    method: "POST",
+    body: { confirmation },
+    csrfToken,
+  });
+}
+
 export function adminListKelas(): Promise<{ kelas: AdminKelas[] }> {
   return adminRequest<{ kelas: AdminKelas[] }>("/api/admin/kelas");
 }

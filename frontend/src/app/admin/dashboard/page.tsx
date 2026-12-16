@@ -135,6 +135,8 @@ export default function AdminDashboardPage() {
             <ElectionStatusCard
               election={data.election}
               totalPaslon={data.total_paslon}
+              totalVotes={data.total_votes}
+              tokensAffected={data.tokens.used + data.tokens.in_use}
               onChanged={refresh}
             />
 
