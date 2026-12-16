@@ -280,30 +280,6 @@ export default function DetailView({
               ))}
             </ol>
           </section>
-
-          {/* Program Kerja card */}
-          <section className="rounded-[18px] bg-white p-[20px] shadow-[0px_4px_14px_rgba(28,46,74,0.05)]">
-            <h2 className="text-[20px] font-bold leading-tight tracking-[-0.01em] text-[#17253a]">
-              Program Kerja
-            </h2>
-            <div className="mt-[12px] flex flex-col gap-[14px]">
-              {candidate.programKerja.map((prog) => (
-                <div
-                  key={prog.title}
-                  className="rounded-[12px] bg-[#f6f8fb] p-[14px] hover:bg-[#eef3f9] transition-colors duration-200"
-                >
-                  <h3 className="text-[15px] font-semibold leading-[22px] tracking-[-0.01em] text-[#1c2e4a]">
-                    {prog.title}
-                  </h3>
-                  <ul className="mt-[6px] list-disc pl-[18px] space-y-[4px] text-[13.5px] font-normal leading-[1.55] text-[#41516a]">
-                    {prog.points.map((pt, idx) => (
-                      <li key={idx}>{pt}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
         </motion.div>
       </AnimatePresence>
       </div>

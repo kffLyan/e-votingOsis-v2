@@ -1,8 +1,3 @@
-export interface ProgramItem {
-  title: string;
-  points: string[];
-}
-
 export interface Candidate {
   id: string;
   number: string;
@@ -17,7 +12,6 @@ export interface Candidate {
   detailImgClass: string;
   visi: string;
   misi: string[];
-  programKerja: ProgramItem[];
 }
 
 export const CANDIDATES: Candidate[] = [
@@ -41,29 +35,6 @@ export const CANDIDATES: Candidate[] = [
       "Membangun hubungan yang harmonis antara siswa, OSIS, MPK, dan pihak sekolah.",
       "Menumbuhkan sikap disiplin, tanggung jawab, dan solidaritas.",
     ],
-    programKerja: [
-      {
-        title: "1. Student Voice",
-        points: [
-          "Menyediakan wadah aspirasi digital bagi siswa.",
-          "Mengadakan evaluasi aspirasi secara berkala.",
-        ],
-      },
-      {
-        title: "2. Creative Space",
-        points: [
-          "Menyelenggarakan kegiatan pengembangan minat dan bakat.",
-          "Memberikan ruang bagi siswa untuk menampilkan karya.",
-        ],
-      },
-      {
-        title: "3. School Collaboration",
-        points: [
-          "Mengadakan kegiatan kolaborasi antarkelas.",
-          "Meningkatkan sinergi antara OSIS, MPK, dan ekstrakurikuler.",
-        ],
-      },
-    ],
   },
   {
     id: "02",
@@ -84,22 +55,6 @@ export const CANDIDATES: Candidate[] = [
       "Menghadirkan program kerja yang berdampak nyata dan berkelanjutan.",
       "Membuka komunikasi transparan antara pengurus OSIS dan siswa.",
     ],
-    programKerja: [
-      {
-        title: "1. Sinergi Ekskul",
-        points: [
-          "Festival unjuk karya dan kompetisi antar ekstrakurikuler.",
-          "Dukungan publikasi kegiatan siswa di media sekolah.",
-        ],
-      },
-      {
-        title: "2. Pekan Prestasi",
-        points: [
-          "Apresiasi rutin bagi siswa berprestasi akademik & non-akademik.",
-          "Kelas berbagi pengalaman bersama alumni berprestasi.",
-        ],
-      },
-    ],
   },
   {
     id: "03",
@@ -118,22 +73,6 @@ export const CANDIDATES: Candidate[] = [
       "Menciptakan suasana kegiatan sekolah yang menyenangkan dan inklusif.",
       "Mendukung ide-ide segar siswa dalam bidang seni, olahraga, dan teknologi.",
       "Menjaga komunikasi akrab dan responsif terhadap kebutuhan siswa.",
-    ],
-    programKerja: [
-      {
-        title: "1. Open Mic & Art Day",
-        points: [
-          "Panggung ekspresi bulanan untuk musik, seni, dan komunitas siswa.",
-          "Kolaborasi konten kreatif media sosial sekolah.",
-        ],
-      },
-      {
-        title: "2. Forum Santai OSIS",
-        points: [
-          "Sesi diskusi terbuka bulanan bersama perwakilan kelas.",
-          "Tindak lanjut cepat untuk usulan kegiatan siswa.",
-        ],
-      },
     ],
   },
 ];
